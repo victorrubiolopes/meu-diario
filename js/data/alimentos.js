@@ -765,6 +765,30 @@ const ALIMENTOS_PADRAO = [
   // Queijo cheddar. Valor de referência padrão (~400 kcal/100g, 33g de gordura). É bem mais
   // gordo que mussarela (300) e prato (350), que é o que o faz pesar em lanche.
   { name: 'Queijo cheddar', categoria: 'proteina', portionLabel: '1 fatia (20g)', portionGrams: 20, kcal: 80, carbs: 0.3, sugars: 0.1, protein: 5, fat: 6.6, satFat: 4.2, transFat: 0, fiber: 0, sodium: 124 },
+  // Bolo de rolo Arte do Sabor Gravatá, sabor doce de leite ("charutinho"). Valores do
+  // rótulo; a embalagem de 60g é UMA porção, então a unidade é o pacote inteiro.
+  // Por 100g: 322 kcal, 51g de carboidrato, 36g de açúcares (18 adicionados), 6,6g de
+  // proteína, 9,8g de gordura. Fecha: 6,6x4 + 51x4 + 9,8x9 = 319 contra 322 declarado.
+  { name: 'Bolo de rolo doce de leite (Arte do Sabor)', categoria: 'outro', portionLabel: '1 pacote (60g)', portionGrams: 60, kcal: 193, carbs: 31, sugars: 22, protein: 3.9, fat: 5.9, satFat: 2.2, transFat: 0.1, fiber: 0.3, sodium: 41 },
+  // Queijo parmesão ralado. Valor de referência padrão (~453 kcal/100g). É o queijo mais
+  // concentrado da biblioteca: 35,6g de proteína E 33,9g de gordura por 100g, porque quase
+  // não tem água. Porção de 10g porque parmesão entra ralado, por colher, não por fatia.
+  // Sódio alto (1.700mg/100g) — é queijo de cura longa.
+  { name: 'Queijo parmesão ralado', categoria: 'proteina', portionLabel: '1 col. sopa (10g)', portionGrams: 10, kcal: 45.3, carbs: 0.2, sugars: 0.1, protein: 3.6, fat: 3.4, satFat: 2.2, transFat: 0, fiber: 0, sodium: 170 },
+  // Manteiga. Valor de referência padrão (717 kcal/100g, 81g de gordura). Faltava na
+  // biblioteca — só havia "couve manteiga", que é outra coisa.
+  { name: 'Manteiga', categoria: 'outro', portionLabel: '1 col. chá (5g)', portionGrams: 5, kcal: 35.9, carbs: 0, sugars: 0, protein: 0, fat: 4.1, satFat: 2.6, transFat: 0.2, fiber: 0, sodium: 1 },
+  // Carpaccio bovino preparado. Prato montado, sem rótulo — valores pela COMPOSIÇÃO, somando
+  // itens desta biblioteca. Referência por 100g: 70g de miolo de alcatra cru, 8g de azeite,
+  // 10g de parmesão e 5g de temperos/alcaparras (93g somados, normalizados pra 100).
+  // O azeite e o parmesão respondem por quase metade das calorias — carne crua magra
+  // sozinha daria ~163 kcal/100g, o prato montado dá 252.
+  { name: 'Carpaccio bovino (com azeite e parmesão)', categoria: 'proteina', portionLabel: '100g', portionGrams: 100, kcal: 252, carbs: 0.7, sugars: 0.1, protein: 20.2, fat: 18.5, satFat: 5.3, transFat: 0, fiber: 0.2, sodium: 217 },
+  // Risoto de parmesão. Mesma lógica: por 100g, 72g de arroz branco cozido, 6g de manteiga,
+  // 10g de parmesão e 8g de cebola/caldo. Dá 191 kcal/100g contra 148 do risoto de palmito
+  // já cadastrado — a manteiga e o queijo são a diferença, e é o que faz risoto não ser
+  // "arroz". Arroz branco puro é 128.
+  { name: 'Risoto de parmesão', categoria: 'carboidrato', portionLabel: '100g', portionGrams: 100, kcal: 191, carbs: 21.9, sugars: 0.1, protein: 5.8, fat: 8.8, satFat: 5.4, transFat: 0.2, fiber: 0.7, sodium: 181 },
 ];
 
 // Categoria de cada alimento é uma propriedade de código (não persistida em Storage),
