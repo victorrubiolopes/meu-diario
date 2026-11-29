@@ -801,6 +801,19 @@ const ALIMENTOS_PADRAO = [
   //
   // Dá 315 kcal/100g contra 266 da pizza de mussarela: o chocolate é mais denso que o queijo.
   { name: 'Pizza doce de chocolate com morango (fatia)', categoria: 'outro', portionLabel: '100g', portionGrams: 100, kcal: 315, carbs: 47.6, sugars: 18.6, protein: 6.9, fat: 11, satFat: 5.8, transFat: 0.1, fiber: 2.2, sodium: 288 },
+  // Pizza de mussarela, bacon e frango (sabor "La Grazia"). Prato montado, pela COMPOSIÇÃO:
+  // por 100g, 50g de massa assada, 25g de mussarela, 15g de frango desfiado, 8g de bacon
+  // frito e 2g de molho de tomate.
+  //
+  // O QUE ESTE ITEM ENSINA, e por isso vale a nota: ele dá 279 kcal/100g, e os outros sabores
+  // já cadastrados dão 266 (mussarela), 280 (calabresa) e 285 (frango com catupiry). Ou seja,
+  // o SABOR da pizza vale ~20 kcal por 100g. O peso da fatia varia de 60g a 130g entre
+  // brotinho e grande — vale ~200 kcal. Na dúvida, gaste o esforço pesando a fatia, não
+  // escolhendo o sabor exato.
+  //
+  // Destaque de proteína: 17g por 100g, acima dos 11 a 14 dos outros sabores, por causa do
+  // frango desfiado.
+  { name: 'Pizza de mussarela com bacon e frango (fatia)', categoria: 'outro', portionLabel: '100g', portionGrams: 100, kcal: 279, carbs: 26.8, sugars: 1.6, protein: 17, fat: 11.5, satFat: 5.1, transFat: 0, fiber: 1.1, sodium: 524 },
 ];
 
 // Categoria de cada alimento é uma propriedade de código (não persistida em Storage),
