@@ -789,6 +789,18 @@ const ALIMENTOS_PADRAO = [
   // já cadastrado — a manteiga e o queijo são a diferença, e é o que faz risoto não ser
   // "arroz". Arroz branco puro é 128.
   { name: 'Risoto de parmesão', categoria: 'carboidrato', portionLabel: '100g', portionGrams: 100, kcal: 191, carbs: 21.9, sugars: 0.1, protein: 5.8, fat: 8.8, satFat: 5.4, transFat: 0.2, fiber: 0.7, sodium: 181 },
+  // Pizza doce de chocolate com morango. Prato montado, sem rótulo — valores pela
+  // COMPOSIÇÃO: por 100g, 55g de massa assada, 30g de chocolate ao leite e 15g de morango.
+  //
+  // A MASSA usa valor de referência padrão (270 kcal/100g), e NÃO a subtração a partir da
+  // "Pizza de mussarela" já cadastrada. Tentei esse atalho primeiro e ele produziu gordura
+  // saturada NEGATIVA: a pizza de mussarela declara 4,5g de saturada por 100g, mas os ~35g
+  // de mussarela que ela carrega já têm 4,8g sozinhos. Ou a pizza subdeclara, ou a porção de
+  // queijo que supus é alta — de qualquer forma, número negativo é sinal de entrada errada e
+  // não entra na biblioteca. Fica anotado porque a mesma tentação vai voltar.
+  //
+  // Dá 315 kcal/100g contra 266 da pizza de mussarela: o chocolate é mais denso que o queijo.
+  { name: 'Pizza doce de chocolate com morango (fatia)', categoria: 'outro', portionLabel: '100g', portionGrams: 100, kcal: 315, carbs: 47.6, sugars: 18.6, protein: 6.9, fat: 11, satFat: 5.8, transFat: 0.1, fiber: 2.2, sodium: 288 },
 ];
 
 // Categoria de cada alimento é uma propriedade de código (não persistida em Storage),
