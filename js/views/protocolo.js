@@ -27,13 +27,34 @@
 // criou o impasse (um fator de tabela virou 2.750 kcal sem nenhuma barra de erro junto).
 // Por isso a tela mostra o intervalo, diz quando ele ainda é largo demais pra decidir, e
 // estima quantos dias faltam pra fechar.
+//
+// SUBNOTIFICAÇÃO (o campo de ajuste): quem registra comida registra MENOS do que comeu —
+// o erro é de mão única, porque ninguém lança o que não comeu. Isso entra na conta 1:1:
+// se a ingestão registrada está X kcal/dia baixa, o GET calculado sai X kcal/dia baixo,
+// porque a variação de peso vem da balança e não se mexe. O intervalo não alarga, ele
+// DESLOCA inteiro.
+//
+// E aí vem a parte que não é óbvia: isso NÃO estraga a meta. A meta também vai ser
+// registrada com o mesmo viés, e o erro se cancela —
+//   meta   = GET_medido − déficit
+//   real   = (GET_medido + X) − (meta + X) = déficit
+// qualquer que seja X, desde que o viés continue o mesmo. Então a meta se tira do GET
+// MEDIDO, não do corrigido. O corrigido serve pra outras duas coisas: comparar com a
+// estimativa por fórmula (TMB × fator), que é em unidades reais, e ler os macros em gramas.
+// É por isso que a tela mostra os dois números e diz pra que cada um serve, em vez de só
+// trocar um pelo outro — trocar faria contar o mesmo erro duas vezes.
 const ViewProtocolo = (() => {
   // Energia de 1 kg de tecido perdido/ganho. 7.700 kcal é a convenção clínica (gordura pura
   // daria ~9.400; o tecido adiposo tem água e proteína junto).
   const KCAL_POR_KG = 7700;
   // Largura de intervalo (95%) a partir da qual o GET já serve pra prescrever.
   const PRECISAO_ALVO = 400;
-  const PADRAO = { vet: 2400, dias: 14 };
+  const PADRAO = { vet: 2400, dias: 14, subnotificacao: 0, observacoes: '' };
+  // Limites do campo de subnotificação. Positivo = registrei menos do que comi (o caso comum).
+  // Negativo é possível (pesar cru e comer cozido, estimar porção pra cima), mas é raro, daí
+  // a faixa assimétrica. Zero é o padrão: o app não inventa correção que ninguém pediu.
+  const SUB_MIN = -30;
+  const SUB_MAX = 50;
 
   // ---- Cálculo puro (sem DOM, testável com node) ----
 
@@ -74,7 +95,8 @@ const ViewProtocolo = (() => {
 
   // pesos:     [{ date: 'YYYY-MM-DD', peso }]
   // ingestoes: [{ date: 'YYYY-MM-DD', kcal }]  — só dias COM registro
-  function calcular({ pesos, ingestoes, vet, inicio, dias, hoje }) {
+  function calcular({ pesos, ingestoes, vet, inicio, dias, hoje, subnotificacao, observacoes }) {
+    const sub = Math.max(SUB_MIN, Math.min(SUB_MAX, Number(subnotificacao) || 0));
     const fim = Util.addDaysISO(inicio, dias - 1);
     const dentro = d => d >= inicio && d <= fim;
     const pesosNoPeriodo = (pesos || []).filter(p => dentro(p.date) && p.peso > 0)
@@ -103,6 +125,12 @@ const ViewProtocolo = (() => {
       semana1: null, semanaFinal: null, variacaoSemanal: null,
       get: null, getMin: null, getMax: null, margem: null,
       conclusivo: false, faltamDias: null, inclinacaoDia: null,
+      // Avaliação que o próprio usuário faz do registro dele. Fica nula quando o ajuste é
+      // zero: sem palpite declarado não há número corrigido pra mostrar.
+      subnotificacao: sub,
+      observacoes: (observacoes || '').trim(),
+      viesKcal: null, ingestaoReal: null,
+      getAjustado: null, getAjustadoMin: null, getAjustadoMax: null,
     };
     if (r.mediaIngestao != null) r.desvioDoAlvo = r.mediaIngestao - vet;
 
@@ -126,6 +154,20 @@ const ViewProtocolo = (() => {
       r.margem = Math.round(2 * d);
       r.conclusivo = r.margem <= PRECISAO_ALVO;
       if (!r.conclusivo) r.faltamDias = diasParaPrecisao(reg.residuo, reg.n);
+    }
+
+    // O deslocamento pela subnotificação. É SOMA, não escala: o termo da balança
+    // (inclinação × 7.700) não tem erro de registro dentro dele, então as duas pontas do
+    // intervalo andam o mesmo tanto e a largura fica idêntica. Escalar o GET inteiro por
+    // (1 + sub) mexeria também no que a balança mediu, e isso seria errado.
+    if (sub !== 0 && r.mediaIngestao != null) {
+      r.viesKcal = Math.round((r.mediaIngestao * sub) / 100);
+      r.ingestaoReal = r.mediaIngestao + r.viesKcal;
+      if (r.get != null) {
+        r.getAjustado = r.get + r.viesKcal;
+        r.getAjustadoMin = r.getMin + r.viesKcal;
+        r.getAjustadoMax = r.getMax + r.viesKcal;
+      }
     }
     return r;
   }
@@ -165,6 +207,57 @@ const ViewProtocolo = (() => {
     } else {
       linhas.push('Ainda não há dados suficientes para estimar o GET (faltam pesagens ou registros).');
     }
+
+    if (r.subnotificacao) {
+      const falta = r.subnotificacao > 0;
+      linhas.push('');
+      linhas.push('--- RESSALVA SOBRE O REGISTRO ---');
+      linhas.push(falta
+        ? `Considero que FALTA ${n(r.subnotificacao)}% no registro: o que comi de verdade é ~${n(r.subnotificacao)}% maior`
+        : `Considero que SOBRA ${n(-r.subnotificacao)}% no registro: o que comi de verdade é ~${n(-r.subnotificacao)}% menor`);
+      linhas.push(`do que foi lançado. Em kcal isso dá ${r.viesKcal > 0 ? '+' : ''}${r.viesKcal} kcal/dia`);
+      if (r.ingestaoReal != null) {
+        linhas.push(`(ingestão real estimada: ${n(r.ingestaoReal)} kcal/dia, contra ${n(r.mediaIngestao)} registrados).`);
+      }
+      if (r.getAjustado != null) {
+        linhas.push('');
+        linhas.push(`GET corrigido por essa estimativa: ${r.getAjustado} kcal/dia (intervalo ${r.getAjustadoMin} a ${r.getAjustadoMax}).`);
+        linhas.push('');
+        linhas.push('POR QUE SÃO DOIS NÚMEROS, E PARA QUE SERVE CADA UM:');
+        linhas.push('');
+        linhas.push('1) Erro de registro entra na conta 1:1. GET = média de ingestão − variação de');
+        linhas.push('   peso × 7.700, e a variação de peso vem da balança, sem erro de registro');
+        linhas.push('   dentro. Então o GET se DESLOCA pelo tamanho exato do erro — o intervalo');
+        linhas.push('   anda inteiro e não alarga.');
+        linhas.push('');
+        linhas.push(`2) Para definir a META, usar o GET MEDIDO (${r.get}), não o corrigido. A meta`);
+        linhas.push('   também vai ser registrada com o mesmo viés, e o erro se cancela:');
+        linhas.push('   meta = GET medido − déficit; déficit real = (GET medido + erro) −');
+        linhas.push('   (meta + erro) = déficit. Vale para qualquer tamanho de erro, desde que');
+        linhas.push('   ele continue o mesmo. Usar o corrigido aqui contaria o erro duas vezes e');
+        linhas.push('   prescreveria mais comida do que o planejado.');
+        linhas.push('');
+        linhas.push(`3) O GET CORRIGIDO (${r.getAjustado}) serve para comparar com a estimativa por`);
+        linhas.push('   fórmula (TMB × fator de atividade), que é em unidades reais — é esse o');
+        linhas.push('   número que deve ser confrontado com os 2.750 kcal estimados, e não o');
+        linhas.push('   medido. Parte da diferença entre os dois é erro de registro, não');
+        linhas.push('   discordância sobre o metabolismo.');
+        linhas.push('');
+        linhas.push('4) Serve também para ler os macros em GRAMAS, que são em unidades reais:');
+        linhas.push(`   se o registro está ${n(Math.abs(r.subnotificacao))}% ${falta ? 'baixo' : 'alto'}, a proteína e as demais quantidades`);
+        linhas.push(`   realmente ingeridas estão ~${n(Math.abs(r.subnotificacao))}% ${falta ? 'acima' : 'abaixo'} das da planilha. Isso pesa na`);
+        linhas.push('   checagem da meta proteica diante do histórico renal.');
+        linhas.push('');
+        linhas.push('5) Se o cuidado com o registro mudar no meio do protocolo, o cancelamento do');
+        linhas.push('   item 2 deixa de valer e os dois números perdem comparabilidade.');
+      }
+    }
+
+    if (r.observacoes) {
+      linhas.push('');
+      linhas.push('--- OBSERVAÇÕES ---');
+      linhas.push(r.observacoes);
+    }
     return linhas.join('\n');
   }
 
@@ -173,7 +266,13 @@ const ViewProtocolo = (() => {
   function config() {
     const p = Storage.getPerfil();
     const c = p.protocolo || {};
-    return { inicio: c.inicio || null, vet: c.vet || PADRAO.vet, dias: c.dias || PADRAO.dias };
+    return {
+      inicio: c.inicio || null,
+      vet: c.vet || PADRAO.vet,
+      dias: c.dias || PADRAO.dias,
+      subnotificacao: c.subnotificacao || PADRAO.subnotificacao,
+      observacoes: c.observacoes || PADRAO.observacoes,
+    };
   }
 
   function salvarConfig(novo) {
@@ -245,6 +344,20 @@ const ViewProtocolo = (() => {
         ` : ''}
       </div>
 
+      ${r.subnotificacao ? `
+        <div class="card">
+          <h2>Ressalva sobre o registro</h2>
+          <p class="meta">Sua avaliação: ${r.subnotificacao > 0 ? 'falta' : 'sobra'} <strong>${n(Math.abs(r.subnotificacao))}%</strong> no registro — o que foi comido de verdade é ~${n(Math.abs(r.subnotificacao))}% ${r.subnotificacao > 0 ? 'maior' : 'menor'} que o lançado${r.viesKcal != null ? `, ou seja ${r.viesKcal > 0 ? '+' : ''}${r.viesKcal} kcal/dia` : ''}.</p>
+          ${r.getAjustado != null ? `
+            <div class="prot-linha"><span>GET medido (use para a meta)</span><strong>${r.get} kcal/dia</strong></div>
+            <div class="prot-linha"><span>GET corrigido (compare com a fórmula)</span><strong>${r.getAjustado} kcal/dia</strong></div>
+            <p class="meta" style="margin-top:8px">Erro de registro entra na conta <strong>1:1</strong>: a variação de peso vem da balança e não tem erro de registro dentro, então o GET desloca inteiro — o intervalo anda, não alarga.</p>
+            <p class="meta">A <strong>meta</strong> sai do número medido, não do corrigido: a meta também vai ser registrada com o mesmo viés e o erro se cancela. Usar o corrigido aqui contaria o mesmo erro duas vezes e liberaria comida a mais.</p>
+            <p class="meta">O <strong>corrigido</strong> é o que deve ser comparado com a estimativa por fórmula (2.750 kcal) e com os macros em gramas, que são em unidades reais.</p>
+          ` : `<p class="meta">Sem GET calculado ainda, não há número corrigido pra mostrar.</p>`}
+        </div>
+      ` : ''}
+
       <div class="card">
         <h2>Médias semanais</h2>
         <p class="meta">Do jeito que foi combinado: 7 primeiros dias contra 7 últimos.</p>
@@ -300,6 +413,16 @@ const ViewProtocolo = (() => {
         <label>Duração (dias)</label>
         <input type="number" id="prot-dias" value="${atual.dias}">
         <p class="meta">A tela avisa se a duração escolhida não foi suficiente para fechar um intervalo confiável, e estima quantos dias ainda faltam.</p>
+      </div>
+
+      <div class="card">
+        <h2>Ressalva sobre o registro</h2>
+        <p class="meta">Se você acha que lançou menos do que comeu, diga o quanto. Registro alimentar erra para baixo (ninguém lança o que não comeu), e esse erro entra na conta do gasto <strong>1:1</strong>. Declarar o palpite põe um número no lugar de uma desconfiança solta — e o resumo explica para que serve cada um dos dois valores. Zero deixa a ressalva de fora.</p>
+        <label>Quanto falta no registro (%)</label>
+        <input type="number" id="prot-sub" value="${atual.subnotificacao}" min="${SUB_MIN}" max="${SUB_MAX}" step="1">
+        <p class="meta">É a porcentagem <strong>sobre o que foi lançado</strong>: 10% quer dizer que o que você comeu de verdade é 10% maior que o registrado. Valor negativo significa o contrário — lancei mais do que comi.</p>
+        <label>Observações para a consulta</label>
+        <textarea id="prot-obs" style="min-height:90px" placeholder="O que mais a nutri precisa saber e não cabe nos números.">${Util.escapeHtml(atual.observacoes || '')}</textarea>
         <button class="primary" id="prot-salvar" style="margin-top:12px">Salvar</button>
       </div>
     `;
@@ -310,6 +433,10 @@ const ViewProtocolo = (() => {
         inicio,
         vet: Number(document.getElementById('prot-vet').value) || PADRAO.vet,
         dias: Number(document.getElementById('prot-dias').value) || PADRAO.dias,
+        // Clampa aqui também, e não só no cálculo: o que fica salvo é o que volta no campo
+        // depois, e campo mostrando 300% com a conta usando 50 seria mentira na cara.
+        subnotificacao: Math.max(SUB_MIN, Math.min(SUB_MAX, Number(document.getElementById('prot-sub').value) || 0)),
+        observacoes: document.getElementById('prot-obs').value.trim(),
       });
       // Volta pra raiz do protocolo. Quando ainda não havia protocolo nenhum, a config FOI a
       // tela raiz, então não há o que desempilhar — aí re-renderiza no lugar.

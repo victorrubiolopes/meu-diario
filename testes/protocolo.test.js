@@ -165,6 +165,74 @@ console.log('\n--- o resumo nunca entrega o número sozinho ---');
   ok(!r.conclusivo && /ainda não é confiável/.test(txt), 'e avisa quando o número ainda não vale');
 }
 
+console.log('\n--- subnotificação: o erro de registro entra na conta 1:1 ---');
+{
+  // A situação de verdade: o gasto é 2.600, ela come 2.600 (peso PARADO), mas registra só
+  // 2.400. O peso segue a comida REAL, não o que foi lançado — por isso simulo com
+  // ingestao 2.600 e depois troco só as ingestões por 2.400 na hora de calcular.
+  const s = simular({ getReal: 2600, ingestao: 2600, dias: 14, pesoInicial: 87.9 });
+  const registrado = s.ingestoes.map(i => ({ date: i.date, kcal: 2400 }));
+  const base = { pesos: s.pesos, ingestoes: registrado, vet: 2400, inicio: s.inicio, dias: 14, hoje: s.hoje };
+
+  const cru = P.calcular(base);
+  ok(Math.abs(cru.get - 2400) <= 1, `registrando 200 kcal a menos, o GET sai 200 baixo (${cru.get} em vez de 2.600)`);
+
+  // 200/2400 = 8,333%. O ajuste tem que recuperar a verdade.
+  const aj = P.calcular({ ...base, subnotificacao: (200 / 2400) * 100 });
+  ok(Math.abs(aj.getAjustado - 2600) <= 1, `corrigido pelos 8,3% declarados, volta pra 2.600 (${aj.getAjustado})`);
+  ok(aj.get === cru.get, 'e o número MEDIDO não muda — o ajuste não reescreve o que foi medido');
+
+  // A regra que importa: o viés DESLOCA o intervalo, não alarga. A largura vem do ruído da
+  // balança, e a balança não tem erro de registro dentro dela.
+  ok(aj.getAjustadoMax - aj.getAjustadoMin === cru.getMax - cru.getMin,
+    'o intervalo anda inteiro e mantém a largura');
+  ok(aj.margem === cru.margem, 'a margem declarada também não muda');
+}
+{
+  // Sem palpite declarado não existe número corrigido: o app não inventa correção.
+  const s = simular({ getReal: 2360, ingestao: 2400, dias: 14, pesoInicial: 87.9 });
+  const r = P.calcular({ pesos: s.pesos, ingestoes: s.ingestoes, vet: 2400, inicio: s.inicio, dias: 14, hoje: s.hoje });
+  ok(r.getAjustado === null && r.viesKcal === null, 'ajuste zero → nada corrigido');
+  ok(!/RESSALVA SOBRE O REGISTRO/.test(P.resumoTexto(r)), 'e o resumo não traz a ressalva');
+}
+{
+  // O cancelamento, que é o motivo de a META sair do número medido. Se a meta vem do GET
+  // medido, o déficit real é o pretendido QUALQUER que seja o viés; se vem do corrigido, o
+  // erro é contado duas vezes e sobra comida.
+  const getMedido = 2400, vies = 200, deficit = 500;
+  const getReal = getMedido + vies;
+  const metaCerta = getMedido - deficit;
+  ok(getReal - (metaCerta + vies) === deficit, 'meta tirada do medido → déficit real igual ao pretendido');
+  const metaErrada = getMedido + vies - deficit;
+  ok(getReal - (metaErrada + vies) === deficit - vies, 'meta tirada do corrigido → déficit menor, erro contado duas vezes');
+}
+
+console.log('\n--- o resumo explica para que serve cada um dos dois números ---');
+{
+  const s = simular({ getReal: 2600, ingestao: 2600, dias: 14, pesoInicial: 87.9, ruido: 0.3 });
+  const registrado = s.ingestoes.map(i => ({ date: i.date, kcal: 2400 }));
+  const r = P.calcular({
+    pesos: s.pesos, ingestoes: registrado, vet: 2400, inicio: s.inicio, dias: 14, hoje: s.hoje,
+    subnotificacao: 8.3, observacoes: 'O whey do plano é concentrado, não isolado.',
+  });
+  const txt = P.resumoTexto(r);
+  ok(/RESSALVA SOBRE O REGISTRO/.test(txt), 'a ressalva aparece no resumo');
+  ok(txt.includes(String(r.get)) && txt.includes(String(r.getAjustado)),
+    'os DOIS números aparecem, nunca só o corrigido');
+  ok(/1:1/.test(txt), 'diz que o erro de registro entra 1:1');
+  ok(/GET MEDIDO/.test(txt) && /se cancela/.test(txt), 'manda tirar a meta do medido, e explica por quê');
+  ok(/duas vezes/.test(txt), 'avisa do risco de contar o erro duas vezes');
+  ok(/fórmula/.test(txt) && /2\.750/.test(txt), 'e diz que é o corrigido que se compara com a fórmula');
+  ok(/gramas/i.test(txt) && /renal/.test(txt), 'liga a correção aos macros em gramas e ao histórico renal');
+  ok(/whey do plano é concentrado/.test(txt), 'as observações livres entram no resumo');
+}
+{
+  // Palpite absurdo não vira conta absurda.
+  const s = simular({ getReal: 2360, ingestao: 2400, dias: 14, pesoInicial: 87.9 });
+  const r = P.calcular({ pesos: s.pesos, ingestoes: s.ingestoes, vet: 2400, inicio: s.inicio, dias: 14, hoje: s.hoje, subnotificacao: 400 });
+  ok(r.subnotificacao === 50, `ajuste de 400% é limitado a 50% (ficou ${r.subnotificacao})`);
+}
+
 console.log('\n--- a tela está ligada na navegação ---');
 const mais = fs.readFileSync(path.join(raiz, 'js/views/mais.js'), 'utf8');
 const app = fs.readFileSync(path.join(raiz, 'js/app.js'), 'utf8');
