@@ -124,7 +124,16 @@ const ALIMENTOS_PADRAO = [
   // exatamente o que comprou — mesma ideia do 'Requeijão light 61% menos gordura'.
   { name: 'Doce de leite argentino Toco', categoria: 'outro', portionLabel: '1 colher sopa (20g)', portionGrams: 20, kcal: 60, carbs: 11, sugars: 11, protein: 1.4, fat: 1.5, satFat: 1, transFat: 0, fiber: 0, sodium: 20 },
   { name: 'Azeitona em conserva', categoria: 'outro', portionLabel: '5 unidades (15g)', portionGrams: 15, kcal: 29, carbs: 0.8, sugars: 0, protein: 0.2, fat: 3, satFat: 0.4, transFat: 0, fiber: 0.7, sodium: 202 },
-  { name: 'Maionese tradicional', categoria: 'outro', portionLabel: '1 colher sopa (15g)', portionGrams: 15, kcal: 25, carbs: 0.6, sugars: 0.6, protein: 0.2, fat: 2.8, satFat: 0.4, transFat: 0, fiber: 0.6, sodium: 7 },
+  // Maionese tradicional. CORRIGIDA em 29/11: a entrada anterior era impossível em três
+  // pontos — declarava 0,6g de FIBRA numa emulsão de óleo, ovo e vinagre (fibra ali é zero),
+  // 7mg de sódio por colher (47mg/100g, quando maionese salgada fica perto de 670mg/100g), e
+  // 167 kcal/100g, que é abaixo até de maionese light. O curioso é que ela fechava no Atwater
+  // (18,7g de gordura x 9 = 168), então o teste de consistência interna NÃO pegaria: era um
+  // perfil de light coerente consigo mesmo, com rótulo de tradicional. Serve de lição — bater
+  // o Atwater prova que os macros conversam entre si, não que são do alimento certo.
+  // Valores agora são de REFERÊNCIA para maionese tradicional brasileira (~300 kcal/100g,
+  // 30g de gordura). Um rótulo fotografado substitui isto na hora.
+  { name: 'Maionese tradicional', categoria: 'outro', portionLabel: '1 colher sopa (15g)', portionGrams: 15, kcal: 45, carbs: 0.8, sugars: 0.3, protein: 0.2, fat: 4.5, satFat: 0.5, transFat: 0, fiber: 0, sodium: 100 },
   { name: 'Vaca atolada', categoria: 'outro', portionLabel: '100g', portionGrams: 100, kcal: 145, carbs: 10.1, sugars: 1, protein: 5.1, fat: 9.3, satFat: 3.5, transFat: 0, fiber: 0.2, sodium: 5 },
   { name: 'Vatapá', categoria: 'outro', portionLabel: '100g', portionGrams: 100, kcal: 255, carbs: 9.7, sugars: 1, protein: 6, fat: 23.2, satFat: 5, transFat: 0, fiber: 0.7, sodium: 26 },
   { name: 'Virado à paulista', categoria: 'outro', portionLabel: '100g', portionGrams: 100, kcal: 307, carbs: 14.1, sugars: 1, protein: 10.2, fat: 25.6, satFat: 9, transFat: 0, fiber: 2.2, sodium: 880 },
@@ -775,9 +784,6 @@ const ALIMENTOS_PADRAO = [
   // não tem água. Porção de 10g porque parmesão entra ralado, por colher, não por fatia.
   // Sódio alto (1.700mg/100g) — é queijo de cura longa.
   { name: 'Queijo parmesão ralado', categoria: 'proteina', portionLabel: '1 col. sopa (10g)', portionGrams: 10, kcal: 45.3, carbs: 0.2, sugars: 0.1, protein: 3.6, fat: 3.4, satFat: 2.2, transFat: 0, fiber: 0, sodium: 170 },
-  // Manteiga. Valor de referência padrão (717 kcal/100g, 81g de gordura). Faltava na
-  // biblioteca — só havia "couve manteiga", que é outra coisa.
-  { name: 'Manteiga', categoria: 'outro', portionLabel: '1 col. chá (5g)', portionGrams: 5, kcal: 35.9, carbs: 0, sugars: 0, protein: 0, fat: 4.1, satFat: 2.6, transFat: 0.2, fiber: 0, sodium: 1 },
   // Carpaccio bovino preparado. Prato montado, sem rótulo — valores pela COMPOSIÇÃO, somando
   // itens desta biblioteca. Referência por 100g: 70g de miolo de alcatra cru, 8g de azeite,
   // 10g de parmesão e 5g de temperos/alcaparras (93g somados, normalizados pra 100).
@@ -814,6 +820,24 @@ const ALIMENTOS_PADRAO = [
   // Destaque de proteína: 17g por 100g, acima dos 11 a 14 dos outros sabores, por causa do
   // frango desfiado.
   { name: 'Pizza de mussarela com bacon e frango (fatia)', categoria: 'outro', portionLabel: '100g', portionGrams: 100, kcal: 279, carbs: 26.8, sugars: 1.6, protein: 17, fat: 11.5, satFat: 5.1, transFat: 0, fiber: 1.1, sodium: 524 },
+  // Batata palha. Sem rótulo em mãos — valor de REFERÊNCIA, mas conferido por composição,
+  // que é o que dá confiança nele. A conta: 100g de batata palha são ~65g de matéria seca
+  // (o que sobra de ~310g de batata crua depois que a água evapora na fritura) mais ~33g de
+  // óleo absorvido. Isso dá 490 kcal/100g. A referência de "potato sticks" dá ~520 e os
+  // rótulos brasileiros ~545 — as três batem dentro de 10%, e fico com 520, no meio.
+  //
+  // POR QUE IMPORTA TER ISTO: é o alimento mais denso que passa pela biblioteca, 520 kcal
+  // por 100g, acima de açúcar puro e quase o dobro de batata frita comum (267). E engana,
+  // porque é leve: um punhado que parece um quarto da tigela pesa 30g e carrega 156 kcal.
+  { name: 'Batata palha', categoria: 'outro', portionLabel: '100g', portionGrams: 100, kcal: 520, carbs: 53, sugars: 1.5, protein: 6.4, fat: 34.5, satFat: 9, transFat: 0.1, fiber: 4.7, sodium: 430 },
+  // Shimeji na manteiga, do jeito que sai em restaurante. Valores pela COMPOSIÇÃO: por 100g,
+  // 85g de shimeji refogado, 11g de manteiga e 4g de shoyu (a receita clássica é ~2 colheres
+  // de manteiga para 300g de cogumelo, e o cogumelo ainda encolhe ~40% na panela).
+  //
+  // POR QUE NÃO BASTA O "Shimeji refogado" QUE JÁ EXISTE: aquele tem 34 kcal/100g e 0,6g de
+  // gordura — é cogumelo na frigideira seca, não o prato. Este dá 110 kcal/100g. Lançar o
+  // de restaurante como o refogado puro subnotifica 3x, e a diferença é manteiga quase pura.
+  { name: 'Shimeji na manteiga (restaurante)', categoria: 'legume', portionLabel: '100g', portionGrams: 100, kcal: 110.5, carbs: 4.3, sugars: 1.4, protein: 2.4, fat: 9.5, satFat: 5.6, transFat: 0.2, fiber: 2.1, sodium: 270 },
 ];
 
 // Categoria de cada alimento é uma propriedade de código (não persistida em Storage),
