@@ -838,6 +838,29 @@ const ALIMENTOS_PADRAO = [
   // gordura — é cogumelo na frigideira seca, não o prato. Este dá 110 kcal/100g. Lançar o
   // de restaurante como o refogado puro subnotifica 3x, e a diferença é manteiga quase pura.
   { name: 'Shimeji na manteiga (restaurante)', categoria: 'legume', portionLabel: '100g', portionGrams: 100, kcal: 110.5, carbs: 4.3, sugars: 1.4, protein: 2.4, fat: 9.5, satFat: 5.6, transFat: 0.2, fiber: 2.1, sodium: 270 },
+  // Batata assada em gomos, do jeito que buffet por quilo faz: COM óleo. Composição por
+  // 100g: 94g de batata assada mais 6g de óleo. Dá 140 kcal/100g.
+  //
+  // POR QUE NÃO USAR A "Batata inglesa assada" QUE JÁ EXISTE: aquela tem 93 kcal/100g e
+  // 0,1g de gordura — é batata no forno SEM nada, que praticamente não existe fora de dieta
+  // hospitalar. É o mesmo buraco do "Shimeji refogado" com 0,6g de gordura: o nome do
+  // preparo está certo e o valor é de outro prato. A faixa inteira vai de 93 (assada seca)
+  // a 267 (frita), e é a maior incerteza de um prato de buffet — 115g custam de 107 a 307
+  // kcal conforme o cozinheiro.
+  { name: 'Batata assada em gomos (com óleo)', categoria: 'carboidrato', portionLabel: '100g', portionGrams: 100, kcal: 140.5, carbs: 19.7, sugars: 1.1, protein: 2.3, fat: 6.1, satFat: 0.9, transFat: 0, fiber: 2.1, sodium: 5 },
+  // Pepino sunomono. Composição por 100g: 84g de pepino, 8g de shoyu, 5g de açúcar, 1,5g de
+  // gergelim e 1,5g de vinagrete. Pepino puro tem 10 kcal/100g; o sunomono tem 41 — quatro
+  // vezes mais, e quase tudo é o açúcar do tempero. O que realmente salta é o SÓDIO: de 2mg
+  // para 408mg por 100g, por causa do shoyu. Lançar sunomono como "pepino" esconde isso.
+  { name: 'Pepino sunomono', categoria: 'legume', portionLabel: '100g', portionGrams: 100, kcal: 41.5, carbs: 8.1, sugars: 6.2, protein: 1.1, fat: 0.9, satFat: 0.1, transFat: 0, fiber: 0.9, sodium: 408 },
+  // Peixe prego assado. PROXY, e está dito: os valores são de peixe branco assado com um fio
+  // de óleo (97g de tilápia grelhada + 3g de óleo), não de peixe-prego medido.
+  //
+  // A ressalva importa porque "peixe-prego" no Brasil costuma ser o escolar, que é um peixe
+  // branco GORDUROSO — bem mais que tilápia. Se for escolar mesmo, este valor subestima.
+  // Não subi por conta própria porque não tenho fonte do peixe certo, e chutar para cima
+  // seria inventar. Buffet também chama de "prego" vários peixes brancos magros.
+  { name: 'Peixe prego assado', categoria: 'proteina', portionLabel: '100g', portionGrams: 100, kcal: 150, carbs: 0, sugars: 0, protein: 25.4, fat: 5.6, satFat: 1.3, transFat: 0, fiber: 0, sodium: 54 },
 ];
 
 // Categoria de cada alimento é uma propriedade de código (não persistida em Storage),
