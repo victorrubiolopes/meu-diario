@@ -861,6 +861,25 @@ const ALIMENTOS_PADRAO = [
   // Não subi por conta própria porque não tenho fonte do peixe certo, e chutar para cima
   // seria inventar. Buffet também chama de "prego" vários peixes brancos magros.
   { name: 'Peixe prego assado', categoria: 'proteina', portionLabel: '100g', portionGrams: 100, kcal: 150, carbs: 0, sugars: 0, protein: 25.4, fat: 5.6, satFat: 1.3, transFat: 0, fiber: 0, sodium: 54 },
+  // Chocolate branco. Valor de referência padrão (539 kcal/100g). Faltava na biblioteca.
+  // Note que ele NÃO tem cacau sólido: é manteiga de cacau, açúcar e leite. Daí os 59g de
+  // açúcar por 100g, mais que o chocolate ao leite, e 19,4g de gordura saturada.
+  { name: 'Chocolate branco', categoria: 'outro', portionLabel: '25g', portionGrams: 25, kcal: 134.8, carbs: 14.8, sugars: 14.8, protein: 1.5, fat: 8, satFat: 4.9, transFat: 0, fiber: 0.1, sodium: 23 },
+  // Morango cravejado, a sobremesa viral de 2026. Prato montado, sem rótulo — valores pela
+  // COMPOSIÇÃO de uma unidade média de 70g: 22g de morango, 28g de brigadeiro branco,
+  // 15g de chocolate branco e 5g de caramelo triturado.
+  //
+  // O BRIGADEIRO BRANCO É A PEGADINHA, e é por isso que este item existe. Quem come vê um
+  // morango coberto de chocolate e lança como tal. Mas entre a fruta e o chocolate há uma
+  // camada de brigadeiro (leite condensado, creme de leite e leite em pó, cozidos), que é a
+  // maior parte do doce em massa. Morango com chocolate branco e só isso daria 114 kcal;
+  // o cravejado dá 217, ou seja 1,9x. A diferença inteira é invisível por fora.
+  //
+  // Proporções tiradas das receitas que circulam (leite condensado 395g + creme 250g +
+  // 40g de leite em pó para 8 morangos, com o brigadeiro perdendo ~25% de água no fogo).
+  // As receitas variam muito, e o peso da unidade manda: 50g dão 155 kcal, 90g dão 279.
+  // Pesar o doce antes de comer resolveria — como sempre, o peso é o que domina o erro.
+  { name: 'Morango cravejado', categoria: 'outro', portionLabel: '1 unidade média (70g)', portionGrams: 70, kcal: 217, carbs: 28.8, sugars: 28.5, protein: 3.5, fat: 10.1, satFat: 6.2, transFat: 0.1, fiber: 0.6, sodium: 42 },
 ];
 
 // Categoria de cada alimento é uma propriedade de código (não persistida em Storage),
