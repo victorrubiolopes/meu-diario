@@ -847,6 +847,11 @@ const ALIMENTOS_PADRAO = [
   // preparo está certo e o valor é de outro prato. A faixa inteira vai de 93 (assada seca)
   // a 267 (frita), e é a maior incerteza de um prato de buffet — 115g custam de 107 a 307
   // kcal conforme o cozinheiro.
+  //
+  // RESOLVIDO em 02/12: o Victor confirmou que a do buffet dele é ASSADA, não frita. Isso
+  // elimina a ponta de cima da faixa (267), que era a que doía, e confirma este item como a
+  // escolha certa para os almoços de 30/11 e 01/12 — nenhum deles precisou ser refeito.
+  // Fica como lembrete de que a pergunta já foi feita e respondida: não reabrir.
   { name: 'Batata assada em gomos (com óleo)', categoria: 'carboidrato', portionLabel: '100g', portionGrams: 100, kcal: 140.5, carbs: 19.7, sugars: 1.1, protein: 2.3, fat: 6.1, satFat: 0.9, transFat: 0, fiber: 2.1, sodium: 5 },
   // Pepino sunomono. Composição por 100g: 84g de pepino, 8g de shoyu, 5g de açúcar, 1,5g de
   // gergelim e 1,5g de vinagrete. Pepino puro tem 10 kcal/100g; o sunomono tem 41 — quatro
