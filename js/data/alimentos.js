@@ -880,6 +880,27 @@ const ALIMENTOS_PADRAO = [
   // As receitas variam muito, e o peso da unidade manda: 50g dão 155 kcal, 90g dão 279.
   // Pesar o doce antes de comer resolveria — como sempre, o peso é o que domina o erro.
   { name: 'Morango cravejado', categoria: 'outro', portionLabel: '1 unidade média (70g)', portionGrams: 70, kcal: 217, carbs: 28.8, sugars: 28.5, protein: 3.5, fat: 10.1, satFat: 6.2, transFat: 0.1, fiber: 0.6, sodium: 42 },
+  // Arroz com legumes de buffet. Composição por 100g: 82g de arroz branco cozido, 8g de
+  // cenoura, 6g de repolho e 4g de óleo. Dá 144 kcal/100g contra 128 do arroz branco puro.
+  // Os legumes sozinhos BAIXARIAM a caloria (são menos densos que arroz); quem sobe é o
+  // óleo do refogado. Vale lembrar disso antes de achar que "arroz com legumes" é mais leve.
+  { name: 'Arroz com legumes', categoria: 'carboidrato', portionLabel: '100g', portionGrams: 100, kcal: 144, carbs: 23.8, sugars: 0.5, protein: 2.2, fat: 4.2, satFat: 0.6, transFat: 0, fiber: 0.7, sodium: 4 },
+  // Cebola refogada/acebolada, a que vem por cima da carne. Composição: 93g de cebola mais
+  // 7g de gordura (óleo da chapa ou a própria gordura da carne). Cebola crua tem 39 kcal/100g
+  // e a refogada tem 98 — dobro e meio. Ninguém lança a cebola do acebolado, e em 20-30g ela
+  // não muda o dia; o item existe para não precisar decidir isso no olho toda vez.
+  { name: 'Cebola refogada', categoria: 'legume', portionLabel: '100g', portionGrams: 100, kcal: 98, carbs: 8.3, sugars: 0, protein: 1.6, fat: 7.1, satFat: 1.1, transFat: 0, fiber: 4.2, sodium: 23 },
+  // Omelete de forno com queijo e legumes, formato de buffet (assada em travessa e cortada).
+  // Composição por 100g: 72g de omelete simples, 12g de mussarela, 12g de legumes e 4g de
+  // óleo. Dá 175 kcal/100g contra 140 da omelete simples — o queijo e o óleo respondem pelo
+  // acréscimo, e os legumes puxam um pouco para baixo.
+  { name: 'Omelete com queijo e legumes', categoria: 'proteina', portionLabel: '100g', portionGrams: 100, kcal: 175.5, carbs: 1.8, sugars: 1.5, protein: 11, fat: 13.7, satFat: 4.3, transFat: 0, fiber: 0.3, sodium: 165 },
+  // Chocolate Trento ao leite, o clássico. Valor de REFERÊNCIA para wafer coberto de
+  // chocolate ao leite (~530 kcal/100g), não de rótulo em mãos — um rótulo fotografado
+  // substitui. A biblioteca já tinha o Trento Dark (472 kcal/100g, esse de rótulo); o ao
+  // leite é mais calórico porque troca cacau por açúcar e leite.
+  // O bastão é de 32g, que é a embalagem individual.
+  { name: 'Chocolate Trento ao leite', categoria: 'outro', portionLabel: '1 bastão (32g)', portionGrams: 32, kcal: 170, carbs: 19.2, sugars: 14.4, protein: 2, fat: 9.4, satFat: 6, transFat: 0.1, fiber: 0.5, sodium: 26 },
 ];
 
 // Categoria de cada alimento é uma propriedade de código (não persistida em Storage),
