@@ -906,6 +906,25 @@ const ALIMENTOS_PADRAO = [
   // leite é mais calórico porque troca cacau por açúcar e leite.
   // O bastão é de 32g, que é a embalagem individual.
   { name: 'Chocolate Trento ao leite', categoria: 'outro', portionLabel: '1 bastão (32g)', portionGrams: 32, kcal: 170, carbs: 19.2, sugars: 14.4, protein: 2, fat: 9.4, satFat: 6, transFat: 0.1, fiber: 0.5, sodium: 26 },
+  // Contrafilé grelhado COM a capa de gordura, que é como sai em churrascaria e buffet.
+  // Composição por 100g: 85g de contra-filé sem gordura grelhado mais 15g de capa.
+  //
+  // POR QUE NÃO USAR O "Contra-filé sem gordura grelhado": aquele tem 194 kcal/100g e 4,5g
+  // de gordura — é o músculo limpo, com a capa já cortada fora. Ninguém come contrafilé de
+  // buffet assim; a capa vem junto e é ela que dá sabor. Este dá 270 kcal/100g, 39% a mais.
+  //
+  // Confirmação por outro caminho: o "Contra-filé de costela grelhado" que já existe aqui
+  // (corte diferente, mas também com gordura entremeada) dá 275 kcal/100g. Os dois chegam
+  // ao mesmo lugar por composições independentes, o que dá confiança no número.
+  { name: 'Contrafilé grelhado (com capa de gordura)', categoria: 'proteina', portionLabel: '100g', portionGrams: 100, kcal: 270, carbs: 0, sugars: 0, protein: 31.6, fat: 15.2, satFat: 6, transFat: 0.2, fiber: 0, sodium: 54 },
+  // Batata chips (a fatia fina e crocante, de pacote ou feita na hora). Valor de referência,
+  // ~536 kcal/100g. É um tico mais densa que a batata palha já cadastrada (520) por um
+  // motivo de geometria: fatia tem mais superfície por grama que palito, e mais superfície
+  // significa mais óleo absorvido na fritura.
+  //
+  // Junto com a batata palha, é o alimento mais denso da biblioteca — acima de açúcar puro.
+  // E engana do mesmo jeito: é tão leve que o punhado que parece "bem pouco" pesa 15g.
+  { name: 'Batata chips', categoria: 'outro', portionLabel: '100g', portionGrams: 100, kcal: 536, carbs: 52.9, sugars: 0.3, protein: 6.6, fat: 34.6, satFat: 9.5, transFat: 0.1, fiber: 4.8, sodium: 525 },
 ];
 
 // Categoria de cada alimento é uma propriedade de código (não persistida em Storage),
