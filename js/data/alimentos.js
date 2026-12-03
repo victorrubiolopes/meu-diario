@@ -922,8 +922,24 @@ const ALIMENTOS_PADRAO = [
   // motivo de geometria: fatia tem mais superfície por grama que palito, e mais superfície
   // significa mais óleo absorvido na fritura.
   //
-  // Junto com a batata palha, é o alimento mais denso da biblioteca — acima de açúcar puro.
-  // E engana do mesmo jeito: é tão leve que o punhado que parece "bem pouco" pesa 15g.
+  // Junto com a batata palha, é o alimento mais denso da biblioteca por grama — acima de
+  // açúcar puro. MAS A PORÇÃO REAL COSTUMA SER MINÚSCULA, e aqui mora um erro meu que vale
+  // ficar escrito.
+  //
+  // Em 03/12/2026 estimei em 15g as chips do prato do Victor e escrevi que "bem pouco" de
+  // frito sempre engana pra baixo — o padrão que batata palha e farofa tinham mostrado. Ele
+  // respondeu que não tinha nem 5g. Ele estava certo, e eu tinha aplicado o padrão sem
+  // checar se cabia.
+  //
+  // O QUE CHIPS ENSINA É O CONTRÁRIO: num alimento tão aerado, o olho SUPERESTIMA a massa,
+  // porque o volume é enorme e a massa é quase nada. Uma fatia grande pesa ~1,5g. O punhado
+  // que cobre meio prato não chega a 10g. Com 4g são 21 kcal — menos que o brócolis do mesmo
+  // prato, não mais.
+  //
+  // A regra honesta não é "frito engana pra baixo", é: EM FRITURA O VOLUME NÃO DIZ NADA
+  // SOBRE A MASSA, nos dois sentidos. Farofa e batata palha enganam pra baixo porque assentam
+  // no prato; chips engana pra cima porque é oco. Só a balança resolve, e na falta dela vale
+  // mais perguntar a quem comeu do que inferir da foto.
   { name: 'Batata chips', categoria: 'outro', portionLabel: '100g', portionGrams: 100, kcal: 536, carbs: 52.9, sugars: 0.3, protein: 6.6, fat: 34.6, satFat: 9.5, transFat: 0.1, fiber: 4.8, sodium: 525 },
 ];
 
