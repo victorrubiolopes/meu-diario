@@ -136,6 +136,25 @@ const Storage = (() => {
     salvarApagados(lista);
   }
 
+  // Tira ids da lista de lápides. Existe porque recuperar um registro apagado NÃO funcionava
+  // de verdade sem isto: restaurar uma cópia (ou importar um backup) devolvia o registro ao
+  // diário local, mas a lápide continuava lá pelos 90 dias de TTL, e a PRÓXIMA sincronização
+  // apagava tudo de novo — em silêncio, porque 'mesclarListas' em cloud.js descarta qualquer
+  // id que tenha lápide, venha do local ou da nuvem.
+  //
+  // O efeito era cruel no cenário exato em que a recuperação existe: a pessoa restaurava, via
+  // o registro de volta na tela, fechava o app aliviada, e perdia outra vez no próximo sync —
+  // agora sem entender por quê, e com uma cópia de segurança a menos (restaurar gasta uma).
+  //
+  // Regra: quem devolve um registro ao diário desfaz também a lápide dele. Apagar é uma
+  // intenção do usuário; restaurar é a intenção contrária, e tem que revogar a primeira.
+  function esquecerApagados(ids) {
+    if (!Array.isArray(ids) || !ids.length) return;
+    const alvo = new Set(ids.filter(Boolean));
+    if (!alvo.size) return;
+    salvarApagados(apagados().filter(t => t && !alvo.has(t.id)));
+  }
+
   // ---- perfil (objeto único) ----
   function getPerfil() {
     try {
@@ -225,9 +244,15 @@ const Storage = (() => {
 
   function importAll(data) {
     salvarCopiaSeguranca('antes de importar um backup');
+    // Ids que o backup traz de volta: as lápides deles têm que cair junto, senão a próxima
+    // sincronização desfaz a importação inteira. Ver 'esquecerApagados'.
+    const voltaram = [];
     Object.keys(KEYS).forEach(k => {
-      if (Array.isArray(data[k])) saveAll(k, data[k]);
+      if (!Array.isArray(data[k])) return;
+      saveAll(k, data[k]);
+      data[k].forEach(it => { if (it && it.id) voltaram.push(it.id); });
     });
+    esquecerApagados(voltaram);
     if (data.perfil) savePerfil(data.perfil);
     if (data.refeicaoLivre_config) saveConfigRefeicaoLivre(data.refeicaoLivre_config);
     if (data.lista_compras) saveListaCompras(data.lista_compras);
@@ -300,13 +325,20 @@ const Storage = (() => {
     if (!copia) return false;
     // Guarda o estado atual antes de restaurar — restaurar a cópia errada também é perda.
     salvarCopiaSeguranca('antes de restaurar uma cópia');
+    // Os que voltam são exatamente os que tinham sumido — ou seja, os que provavelmente têm
+    // lápide. Juntar os ids pra revogá-las no fim; sem isso a restauração dura só até o
+    // próximo sync. Ver 'esquecerApagados'.
+    const voltaram = [];
     Object.keys(KEYS).forEach(k => {
       if (!Array.isArray(copia.dados[k])) return;
       const atuais = getAll(k);
       const existentes = new Set(atuais.map(it => it && it.id));
       const faltando = copia.dados[k].filter(it => it && it.id && !existentes.has(it.id));
-      if (faltando.length) saveAll(k, atuais.concat(faltando));
+      if (!faltando.length) return;
+      saveAll(k, atuais.concat(faltando));
+      faltando.forEach(it => voltaram.push(it.id));
     });
+    esquecerApagados(voltaram);
     // Perfil, config e lista de compras são objeto único, não lista: não há id pra juntar.
     // Então a cópia só PREENCHE o que falta — campo que existe hoje fica com o valor de hoje.
     // Senão, restaurar pra recuperar um treino apagado desfaria a última pesagem ou a troca
@@ -326,6 +358,6 @@ const Storage = (() => {
     getPerfil, savePerfil, getConfigRefeicaoLivre, saveConfigRefeicaoLivre, getListaCompras, saveListaCompras,
     seedIfEmpty, mergeSeeds, exportAll, importAll,
     apagados, registrarApagado, salvarApagados,
-    copiasSeguranca, salvarCopiaSeguranca, restaurarCopiaSeguranca,
+    copiasSeguranca, salvarCopiaSeguranca, restaurarCopiaSeguranca, esquecerApagados,
   };
 })();
