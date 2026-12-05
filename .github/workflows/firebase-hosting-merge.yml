@@ -3,6 +3,11 @@ on:
   push:
     branches:
       - main
+  # Permite re-disparar o deploy na mão, sem precisar de um commit novo.
+  # Faltava isto em 05/12/2026, quando o deploy falhou por cota do Hosting: depois de
+  # liberar a cota não havia como mandar o mesmo commit de novo a não ser empurrando
+  # outro commit — e commit vazio só pra chacoalhar CI é remendo, não conserto.
+  workflow_dispatch:
 jobs:
   build_and_deploy:
     runs-on: ubuntu-latest
