@@ -64,6 +64,12 @@ const ALIMENTOS_PADRAO = [
   // Os 13g de gordura vêm de semente/castanha na massa, e são eles que puxam a caloria.
   // Em troca, a fibra é o dobro. Duas fatias já dão 5,2g de fibra — 21% do dia.
   { name: 'Pão 100% integral (Casa de Pães Integral)', categoria: 'carboidrato', portionLabel: '1 fatia (35g)', portionGrams: 35, kcal: 109, carbs: 14, sugars: 0.6, protein: 2.9, fat: 4.6, satFat: 0.7, transFat: 0, fiber: 2.6, sodium: 96 },
+  // Pão de hambúrguer GENÉRICO, valor de referência. NÃO é de rótulo.
+  // CUIDADO: existe um "Pão para hambúrguer" nesta mesma biblioteca, e aquele É de rótulo.
+  // Os nomes são quase iguais e os valores não: 145 vs 137 kcal, e a proteína vai de 4,5 para
+  // 6,5g (44% a mais). Em 04/12/2026 eu peguei este aqui achando que o outro não existia,
+  // justamente porque procurei pela marca e não comparei os candidatos. Tendo o rótulo em
+  // mãos, use SEMPRE o "Pão para hambúrguer"; este fica para pão de padaria, sem embalagem.
   { name: 'Pão de hambúrguer', categoria: 'carboidrato', portionLabel: '1 unidade (50g)', portionGrams: 50, kcal: 145, carbs: 26, sugars: 3, protein: 4.5, fat: 2.5, satFat: 0.6, transFat: 0, fiber: 1, sodium: 260 },
   { name: 'Carne bovina moída magra cozida', categoria: 'proteina', portionLabel: '100g', portionGrams: 100, kcal: 172, carbs: 0, sugars: 0, protein: 26, fat: 7, satFat: 2.8, transFat: 0.3, fiber: 0, sodium: 65 },
   { name: 'Tilápia grelhada', categoria: 'proteina', portionLabel: '100g', portionGrams: 100, kcal: 128, carbs: 0, sugars: 0, protein: 26.2, fat: 2.7, satFat: 0.9, transFat: 0, fiber: 0, sodium: 56 },
@@ -669,6 +675,10 @@ const ALIMENTOS_PADRAO = [
 
   // Pães e condimentos com valores de rótulo (fotos das embalagens).
   { name: 'Pão de ovos (pão egg)', categoria: 'carboidrato', portionLabel: '1 unidade (30g)', portionGrams: 30, kcal: 54, carbs: 6.8, sugars: 1.2, protein: 1.5, fat: 2.3, satFat: 0.8, transFat: 0, fiber: 0.2, sodium: 40 },
+  // Pão para hambúrguer, DE RÓTULO. Conferido de novo em 04/12/2026 contra a embalagem
+  // fotografada (4 porções de 50g): os nove campos bateram exatos, inclusive açúcares,
+  // fibra e sódio. É o pão que o Victor usa em casa.
+  // Prefira este ao "Pão de hambúrguer" genérico sempre que o pão vier de pacote.
   { name: 'Pão para hambúrguer', categoria: 'carboidrato', portionLabel: '1 unidade (50g)', portionGrams: 50, kcal: 137, carbs: 22, sugars: 6, protein: 6.5, fat: 2.5, satFat: 1.1, transFat: 0, fiber: 1.4, sodium: 214 },
   // Versão adoçada com sucralose: os 4,9g de açúcar são do próprio tomate (açúcares
   // adicionados = 0). Cadastrado em 100g porque a coluna de 12g do rótulo vem tão
