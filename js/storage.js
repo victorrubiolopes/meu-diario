@@ -101,6 +101,26 @@ const Storage = (() => {
     }
   }
 
+  // Devolve ao diário um registro apagado, COM O ID ORIGINAL, e revoga a lápide dele.
+  //
+  // Por que não dá pra usar 'add' pra isso: add sempre carimba um id novo. Um desfazer que
+  // gera id novo até parece funcionar na tela, mas deixa dois problemas: a lápide do id
+  // antigo continua de pé (inofensiva, mas suja) e, se outro aparelho ainda não tinha
+  // sincronizado a exclusão, o registro original volta pela nuvem e vira DUPLICATA do que o
+  // desfazer acabou de criar. Mantendo o id, as duas versões são a mesma coisa e a mesclagem
+  // resolve sozinha.
+  //
+  // Se o id já existir no diário (desfazer apertado duas vezes, ou a nuvem chegou antes), a
+  // chamada não faz nada em vez de duplicar.
+  function restaurarRegistro(key, entry) {
+    if (!entry || !entry.id) return false;
+    const items = getAll(key);
+    if (items.some(i => i && i.id === entry.id)) { esquecerApagados([entry.id]); return false; }
+    esquecerApagados([entry.id]);
+    saveAll(key, items.concat([{ ...entry, _upd: Date.now() }]));
+    return true;
+  }
+
   function remove(key, id) {
     // A lápide entra ANTES do saveAll: o saveAll é quem dispara a sincronização
     // (Cloud.wrapStorage), e ela precisa encontrar a exclusão já registrada. Sem isso o
@@ -354,7 +374,7 @@ const Storage = (() => {
   }
 
   return {
-    KEYS, uid, getAll, saveAll, getByDate, add, update, remove,
+    KEYS, uid, getAll, saveAll, getByDate, add, update, remove, restaurarRegistro,
     getPerfil, savePerfil, getConfigRefeicaoLivre, saveConfigRefeicaoLivre, getListaCompras, saveListaCompras,
     seedIfEmpty, mergeSeeds, exportAll, importAll,
     apagados, registrarApagado, salvarApagados,

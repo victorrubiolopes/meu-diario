@@ -68,6 +68,43 @@ const ViewTreino = (() => {
   let historicoAberto = false;
   const HISTORICO_RESUMO = 3;
 
+  // Desfazer da exclusão de uma SESSÃO inteira (não de um exercício solto — esse tem a pilha
+  // 'removidos' dentro de renderMusculacao).
+  //
+  // POR QUE EXISTE: em 03/12/2026 o Victor apagou a sessão de treino errada. Os três botões
+  // de excluir avisavam "esta ação não pode ser desfeita" e cumpriam à risca: o registro
+  // sumia, a lápide entrava, e não havia de onde voltar. As cópias de segurança não salvam
+  // esse caso porque só nascem quando a nuvem sobrescreve o diário ou quando se importa um
+  // backup — apagar um treino não cria nenhuma. Ele perdeu o treino e teve que relançar na mão.
+  //
+  // POR QUE NÃO É UMA CÓPIA DE SEGURANÇA: chamar salvarCopiaSeguranca a cada exclusão
+  // gravaria o diário INTEIRO no localStorage por causa de um toque, e como só cabem 3 cópias,
+  // três exclusões triviais jogariam fora as cópias boas — ficaria pior do que está.
+  //
+  // FICA EM MEMÓRIA, de propósito, igual à pilha de exercícios: é de uso imediato ("errei o
+  // botão"), não um lixo com histórico. Sair da aba ou dar F5 descarta, e isso é intencional —
+  // um desfazer que sobrevive a um refresh vira promessa de recuperação que ele não cumpre.
+  // Quem precisa de recuperação depois do fato tem o backup .json, que é outro caminho.
+  let sessaoApagada = null;
+
+  function guardarParaDesfazer(key, entry, rotulo) {
+    if (!entry || !entry.id) return;
+    sessaoApagada = { key, entry, rotulo, em: Date.now() };
+  }
+
+  function desfazerExclusaoHtml() {
+    if (!sessaoApagada) return '';
+    return `
+      <div class="card" id="undo-sessao" style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div>
+          <strong>Treino excluído</strong>
+          <div class="meta">${Util.escapeHtml(sessaoApagada.rotulo || '')}</div>
+        </div>
+        <button type="button" class="secondary" id="undo-sessao-btn">↩ Desfazer</button>
+      </div>
+    `;
+  }
+
   // Ícones inline reutilizados nos cards de exercício
   const ICON_DUMBBELL = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h12"/><rect x="2.5" y="9" width="3" height="6" rx="1"/><rect x="18.5" y="9" width="3" height="6" rx="1"/><rect x="5.5" y="7" width="2" height="10" rx="1"/><rect x="16.5" y="7" width="2" height="10" rx="1"/></svg>';
   const ICON_REPEAT = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 2l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 22l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>';
@@ -139,6 +176,7 @@ const ViewTreino = (() => {
         <button data-sub="corrida" class="${state.treinoSub === 'corrida' ? 'active' : ''}">Corrida</button>
         <button data-sub="cardio" class="${state.treinoSub === 'cardio' ? 'active' : ''}">Cardio</button>
       </div>
+      ${desfazerExclusaoHtml()}
       <div id="treino-content"></div>
       <div class="card dashboard-section">
         <div class="row" style="align-items:center;justify-content:space-between">
@@ -168,13 +206,27 @@ const ViewTreino = (() => {
         api.render();
       });
     }
+    const btnUndoSessao = document.getElementById('undo-sessao-btn');
+    if (btnUndoSessao) {
+      btnUndoSessao.addEventListener('click', () => {
+        const alvo = sessaoApagada;
+        if (!alvo) return;
+        // Limpa ANTES de restaurar: api.render() remonta a tela e leria a faixa de novo. Se o
+        // restaurar falhar o registro já está lá (ou nunca saiu), e a faixa some do mesmo jeito.
+        sessaoApagada = null;
+        Storage.restaurarRegistro(alvo.key, alvo.entry);
+        if (typeof atualizarGastoAuto === 'function') atualizarGastoAuto(alvo.entry.date);
+        api.render();
+      });
+    }
     $app.querySelectorAll('[data-del-historico]').forEach(btn => {
       btn.addEventListener('click', () => {
         const sep = btn.dataset.delHistorico.indexOf(':');
         const tipo = btn.dataset.delHistorico.slice(0, sep);
         const id = btn.dataset.delHistorico.slice(sep + 1);
-        if (!confirm('Excluir este treino do histórico? Esta ação não pode ser desfeita.')) return;
+        if (!confirm('Excluir este treino do histórico?')) return;
         const item = Storage.getAll(tipo).find(x => x.id === id);
+        guardarParaDesfazer(tipo, item, item ? Util.fmtDate(item.date) : '');
         Storage.remove(tipo, id);
         if (item && typeof atualizarGastoAuto === 'function') atualizarGastoAuto(item.date);
         api.render();
@@ -300,7 +352,9 @@ const ViewTreino = (() => {
       });
       content.querySelectorAll('[data-delete-treino]').forEach(btn => {
         btn.addEventListener('click', () => {
-          if (!confirm('Excluir este treino registrado? Esta ação não pode ser desfeita.')) return;
+          if (!confirm('Excluir este treino registrado?')) return;
+          const alvo = Storage.getAll('treino').find(x => x.id === btn.dataset.deleteTreino);
+          guardarParaDesfazer('treino', alvo, alvo ? Util.fmtDate(alvo.date) : '');
           Storage.remove('treino', btn.dataset.deleteTreino);
           if (typeof atualizarGastoAuto === 'function') atualizarGastoAuto(state.date);
           api.render();
@@ -943,7 +997,9 @@ const ViewTreino = (() => {
     if (btnDelete) {
       btnDelete.addEventListener('click', () => {
         if (!entryId) { api.render(); return; }
-        if (!confirm('Excluir o treino registrado neste dia? Esta ação não pode ser desfeita.')) return;
+        if (!confirm('Excluir o treino registrado neste dia?')) return;
+        const alvo = Storage.getAll('treino').find(x => x.id === entryId);
+        guardarParaDesfazer('treino', alvo, alvo ? Util.fmtDate(alvo.date) : '');
         Storage.remove('treino', entryId);
         if (typeof atualizarGastoAuto === 'function') atualizarGastoAuto(state.date);
         _clearSessao(state.date);
@@ -1096,6 +1152,10 @@ const ViewTreino = (() => {
     });
     content.querySelectorAll('[data-remove-cardio]').forEach(btn => {
       btn.addEventListener('click', () => {
+        // Sem confirm aqui, de propósito: é um ✕ numa lista curta, e perguntar a cada toque
+        // irrita mais do que protege. O que faltava era a saída — agora tem desfazer.
+        const alvo = Storage.getAll('cardio').find(x => x.id === btn.dataset.removeCardio);
+        guardarParaDesfazer('cardio', alvo, alvo ? `Cardio · ${Util.fmtDate(alvo.date)}` : '');
         Storage.remove('cardio', btn.dataset.removeCardio);
         atualizarGastoAuto(state.date);
         api.render();
@@ -1230,6 +1290,10 @@ const ViewTreino = (() => {
     });
     content.querySelectorAll('[data-remove]').forEach(btn => {
       btn.addEventListener('click', () => {
+        // Mesma escolha do cardio: sem confirm, mas com desfazer. Apagar uma corrida dói
+        // mais que apagar um cardio — o PR de pace se perde junto.
+        const alvo = Storage.getAll('corridas').find(x => x.id === btn.dataset.remove);
+        guardarParaDesfazer('corridas', alvo, alvo ? `Corrida · ${alvo.distanceKm}km em ${Util.fmtDate(alvo.date)}` : '');
         Storage.remove('corridas', btn.dataset.remove);
         atualizarGastoAuto(state.date);
         api.render();
