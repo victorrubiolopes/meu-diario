@@ -1,0 +1,31 @@
+# Apaga versions antigas do Firebase Hosting pra liberar cota de armazenamento.
+#
+# Roda SÓ quando disparado na mão (workflow_dispatch). Não entra no caminho do deploy: se
+# falhar, o deploy continua como está; se o deploy falhar, este não é chamado sozinho.
+#
+# Usa o MESMO secret do deploy. A proteção contra apagar a version no ar está no script, que
+# aborta sem apagar nada se não conseguir identificá-la — ver ferramentas/limpar-versoes-hosting.js
+# e testes/limpar-versoes.test.js.
+name: Limpar versões antigas do Hosting
+on:
+  workflow_dispatch:
+    inputs:
+      manter:
+        description: 'Quantas versões recentes manter (além da que está no ar)'
+        required: false
+        default: '10'
+      dry_run:
+        description: 'Só listar o que seria apagado, sem apagar'
+        type: boolean
+        required: false
+        default: false
+jobs:
+  limpar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Limpar
+        env:
+          FIREBASE_SERVICE_ACCOUNT: '${{ secrets.FIREBASE_SERVICE_ACCOUNT_DIARIORUBIOFITNESS }}'
+          MANTER_VERSOES: '${{ inputs.manter }}'
+        run: node ferramentas/limpar-versoes-hosting.js ${{ inputs.dry_run && '--dry-run' || '' }}
