@@ -941,6 +941,33 @@ const ALIMENTOS_PADRAO = [
   // no prato; chips engana pra cima porque é oco. Só a balança resolve, e na falta dela vale
   // mais perguntar a quem comeu do que inferir da foto.
   { name: 'Batata chips', categoria: 'outro', portionLabel: '100g', portionGrams: 100, kcal: 536, carbs: 52.9, sugars: 0.3, protein: 6.6, fat: 34.6, satFat: 9.5, transFat: 0.1, fiber: 4.8, sodium: 525 },
+  // Miolo de acém cru. Valor de referência (200 kcal/100g, 14g de gordura). Faltava: a
+  // biblioteca só tinha "Acém sem gordura cozido", que é outra coisa — desfazendo a perda
+  // de água daquele chega-se a ~150 kcal/100g cru, mas ele é limpo de gordura. O miolo de
+  // acém leva a gordura entremeada, e é exatamente por isso que é o corte clássico de
+  // hambúrguer: sozinho já dá ~15% de gordura, a faixa que deixa a carne suculenta.
+  { name: 'Miolo de acém cru', categoria: 'proteina', portionLabel: '100g', portionGrams: 100, kcal: 200, carbs: 0, sugars: 0, protein: 18.6, fat: 14, satFat: 6, transFat: 0.5, fiber: 0, sodium: 62 },
+  // Bacon cru. Valor de referência (417 kcal/100g). A biblioteca só tinha "Bacon frito"
+  // (541 kcal/100g) — a diferença é água que evapora na frigideira, não gordura que surge.
+  // Usar o frito no lugar do cru numa receita superestima em 30%.
+  { name: 'Bacon cru', categoria: 'outro', portionLabel: '100g', portionGrams: 100, kcal: 417, carbs: 1.3, sugars: 0, protein: 12.6, fat: 39.7, satFat: 13.3, transFat: 0, fiber: 0, sodium: 1200 },
+  // Blend caseiro de hambúrguer do Victor, moído junto no açougue em 04/12/2026.
+  // Composição REAL, com os pesos lidos das etiquetas (que conferem no preço x kg):
+  //   658g de patinho + 582g de miolo de acém + 360g de bacon + 2 ovos crus (100g)
+  //   = 1.700g de blend, que a 155g por porção rende 11 hambúrgueres.
+  //
+  // O QUE O BACON FAZ AQUI, e é o número que vale guardar: ele é 21% da massa do blend,
+  // mas responde por 54% da gordura. Mais da metade da gordura do hambúrguer vem de um
+  // quinto do peso. Trocar parte do bacon por mais patinho é a alavanca mais eficiente se
+  // um dia a ideia for enxugar — mexer no resto quase não muda nada.
+  //
+  // O blend fecha em 15,5% de gordura. Açougue costuma vender 80/20 (20%), então este está
+  // mais magro que o padrão, apesar do bacon, porque o patinho é o maior componente.
+  // Sódio de 304mg/100g vem quase todo do bacon, e também é o que dispensa salgar demais.
+  //
+  // Valor por 100g do blend CRU — grelhar perde água e pinga gordura, então 155g crus viram
+  // ~110g no prato. Pesar cru é o jeito certo de lançar: é assim que o blend foi medido.
+  { name: 'Hambúrguer caseiro (blend acém, patinho e bacon)', categoria: 'proteina', portionLabel: '1 porção crua (155g)', portionGrams: 155, kcal: 336, carbs: 0.6, sugars: 0.2, protein: 28.2, fat: 24, satFat: 8.7, transFat: 0.3, fiber: 0, sodium: 471 },
 ];
 
 // Categoria de cada alimento é uma propriedade de código (não persistida em Storage),
