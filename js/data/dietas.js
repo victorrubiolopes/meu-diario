@@ -458,6 +458,30 @@ function kcalCorridaLiquido(distanceKm, timeMin, peso) {
 // Pra corrida ela é usável: +7% a +23% sobre o medido. Mesmo assim o ACSM é preferível, por
 // depender de distância e tempo — dois números que o app já guarda — em vez de FC média, que
 // só vem de relógio.
+//
+// CORRIDA, VERIFICAÇÃO DE 12/12/2026 com 11 corridas do Strava: erro médio do ACSM de +10%,
+// MAS ele não é parelho. Separando por distância:
+//   até 6 km ....... +3%  (quase exato: -4%, -1%, +2%, +2%, +6%, +13%)
+//   acima de 7 km .. +19% (+14%, +14%, +18%, +24%, +25%)
+// Em termos de custo por km, o relógio dá ~1,01 kcal/kg/km nas curtas e ~0,80 nas longas,
+// enquanto o ACSM assume custo constante. Numa corrida de 14 km a diferença é de ~190 kcal.
+//
+// NÃO MEXI NA FÓRMULA, e o motivo importa: as calorias do Strava são ESTIMATIVA do algoritmo
+// dele, não medição. Comparar ACSM com Strava compara duas estimativas — onde elas concordam
+// (corridas curtas) a confiança sobe de verdade; onde discordam, o que existe é incerteza, e
+// não um lado certo. Trocar uma referência publicada pelo número de um algoritmo fechado, com
+// base em 11 corridas de uma pessoa, seria dar ao Strava uma autoridade que ele não tem.
+//
+// Fica registrado pra quem for ler um balanço de dia com corrida longa: ali o app provavelmente
+// está generoso, na casa de 15 a 25%.
+// VERIFICAÇÃO DE 12/12/2026, com 15 sessões do Strava (contra as 8 de antes):
+// MET BRUTO medido ficou em 3,39 de média, e a estimativa do app errou +6% no conjunto.
+// O 3,5 do Compêndio continua, agora com dado melhor sustentando — a diferença pro 3,39
+// medido é 3%, muito abaixo da dispersão sessão a sessão, que vai de -34% a +48%.
+//
+// ESSA DISPERSÃO É O NÚMERO HONESTO DO MÉTODO. Duração sozinha não distingue um treino de
+// pernas pesado de um de braço arrastado, e nenhum MET fixo vai distinguir. Serve pra média
+// de semana, não pra fechar o balanço de um dia específico.
 const MET_MUSCULACAO = 3.5;
 function kcalMusculacaoLiquido(duracaoMin, peso) {
   if (!duracaoMin || !peso) return 0;
