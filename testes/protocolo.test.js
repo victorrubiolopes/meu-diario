@@ -233,6 +233,84 @@ console.log('\n--- o resumo explica para que serve cada um dos dois números ---
   ok(r.subnotificacao === 50, `ajuste de 400% é limitado a 50% (ficou ${r.subnotificacao})`);
 }
 
+console.log('\n--- AVISOS: o caso real que custou duas semanas ---');
+{
+  // Reprodução do protocolo do Victor, 25/11 a 08/12/2026, com os dados do backup dele.
+  // O app devolveu 1.592 kcal/dia — abaixo da TMB — e mostrou o número sem reclamar.
+  // 5 pesagens, TODAS nos 6 primeiros dias de 14. Um dia com 868 kcal (registro parcial).
+  const inicio = '2026-11-25';
+  const pesos = [
+    { date: '2026-11-25', peso: 86.6 }, { date: '2026-11-26', peso: 86.7 },
+    { date: '2026-11-28', peso: 86.9 }, { date: '2026-11-30', peso: 86.8 },
+    { date: '2026-12-01', peso: 87.1 },
+  ];
+  const kcal = { '2026-11-25': 2178, '2026-11-26': 2216, '2026-11-27': 2883, '2026-11-28': 2220,
+    '2026-11-29': 2047, '2026-11-30': 2283, '2026-12-01': 2188, '2026-12-02': 2486,
+    '2026-12-03': 1718, '2026-12-04': 1966, '2026-12-05': 868 };
+  const ingestoes = Object.keys(kcal).map(date => ({ date, kcal: kcal[date] }));
+  const perfil = { peso: 86.6, altura: 174, idade: 29, sexo: 'masculino' };
+  const r = P.calcular({ pesos, ingestoes, vet: 2425, inicio, dias: 14, hoje: '2026-12-08', perfil });
+
+  ok(Math.abs(r.get - 1592) <= 2, `reproduz o resultado real do app (${r.get}, esperado ~1592)`);
+  ok(r.tmb > 1700 && r.tmb < 1900, `calcula a TMB do perfil (${r.tmb})`);
+  ok(r.abaixoDaTmb === true, 'FLAGRA que o GET está abaixo da TMB — o que faltava');
+  ok(r.pesagensConcentradas === true, 'FLAGRA as pesagens amontoadas');
+  ok(r.spanPesagens === 7, `mede o span das pesagens (${r.spanPesagens} dias de 14)`);
+  ok(r.diasSemPesarNoFim === 7, `conta os dias sem pesar no fim (${r.diasSemPesarNoFim})`);
+  ok(r.diasSuspeitos.length === 1 && r.diasSuspeitos[0].date === '2026-12-05',
+    'acha o dia registrado pela metade (05/12, 868 kcal)');
+  ok(Math.round(r.mediaSemSuspeitos) === 2219,
+    `mostra a média sem ele: ${Math.round(r.mediaSemSuspeitos)} contra ${Math.round(r.mediaIngestao)}`);
+
+  const txt = P.resumoTexto(r);
+  const posRessalva = txt.indexOf('RESSALVAS QUE AFETAM');
+  const posGet = txt.indexOf('GET estimado');
+  ok(posRessalva > -1, 'o resumo traz o bloco de ressalvas');
+  ok(posRessalva < posGet, 'e ele vem ANTES do número, não como rodapé');
+  ok(/RESULTADO IMPOSSÍVEL/.test(txt), 'o resumo diz que o resultado é impossível');
+  ok(/ver ressalvas acima/.test(txt), 'e marca a linha do GET');
+}
+
+console.log('\n--- os avisos NÃO disparam num protocolo saudável ---');
+{
+  // Mesmo gasto conhecido dos testes de cima, mas com pesagem diária e registro todo dia.
+  const s = simular({ getReal: 2400, ingestao: 2400, dias: 14, pesoInicial: 86.5 });
+  const r = P.calcular({ pesos: s.pesos, ingestoes: s.ingestoes, vet: 2400, inicio: s.inicio,
+    dias: 14, hoje: s.hoje, perfil: { peso: 86.5, altura: 174, idade: 29, sexo: 'masculino' } });
+  ok(r.abaixoDaTmb === false, 'GET acima da TMB: sem alarme');
+  ok(r.pesagensConcentradas === false, 'pesagens espalhadas: sem alarme');
+  ok(r.diasSuspeitos.length === 0, 'nenhum dia pela metade: sem alarme');
+  ok(!/RESSALVAS QUE AFETAM/.test(P.resumoTexto(r)), 'e o resumo sai limpo');
+}
+
+console.log('\n--- o span manda mais que a quantidade ---');
+{
+  // 14 pesagens amontoadas em 5 dias NÃO podem passar como boas, e 5 espalhadas em 14 sim.
+  const amontoadas = [];
+  for (let i = 0; i < 14; i++) amontoadas.push({ date: Util.addDaysISO('2026-11-25', i % 5), peso: 86.5 + (i % 3) * 0.1 });
+  const espalhadas = [0, 3, 7, 10, 13].map(i => ({ date: Util.addDaysISO('2026-11-25', i), peso: 86.5 - i * 0.02 }));
+  const ing = [];
+  for (let i = 0; i < 14; i++) ing.push({ date: Util.addDaysISO('2026-11-25', i), kcal: 2400 });
+  const perfil = { peso: 86.5, altura: 174, idade: 29, sexo: 'masculino' };
+  const base = { ingestoes: ing, vet: 2400, inicio: '2026-11-25', dias: 14, hoje: '2026-12-08', perfil };
+  ok(P.calcular({ ...base, pesos: amontoadas }).pesagensConcentradas === true,
+    '14 pesagens em 5 dias: AVISA (quantidade não salva)');
+  ok(P.calcular({ ...base, pesos: espalhadas }).pesagensConcentradas === false,
+    '5 pesagens em 14 dias: não avisa (span resolve)');
+}
+
+console.log('\n--- TMB: entrada incompleta não inventa piso ---');
+{
+  const s = simular({ getReal: 2400, ingestao: 2400, dias: 14, pesoInicial: 86.5 });
+  [undefined, {}, { peso: 86 }, { peso: 86, altura: 174 }].forEach(perfil => {
+    const r = P.calcular({ pesos: s.pesos, ingestoes: s.ingestoes, vet: 2400, inicio: s.inicio, dias: 14, hoje: s.hoje, perfil });
+    ok(r.tmb === null && r.abaixoDaTmb === false, 'perfil ' + JSON.stringify(perfil) + ': sem TMB, sem alarme falso');
+  });
+  const f = P.calcular({ pesos: s.pesos, ingestoes: s.ingestoes, vet: 2400, inicio: s.inicio, dias: 14, hoje: s.hoje,
+    perfil: { peso: 60, altura: 165, idade: 30, sexo: 'feminino' } });
+  ok(f.tmb === Math.round(10 * 60 + 6.25 * 165 - 5 * 30 - 161), `usa a constante feminina (${f.tmb})`);
+}
+
 console.log('\n--- a tela está ligada na navegação ---');
 const mais = fs.readFileSync(path.join(raiz, 'js/views/mais.js'), 'utf8');
 const app = fs.readFileSync(path.join(raiz, 'js/app.js'), 'utf8');

@@ -1659,3 +1659,11 @@ canvas {
   color: var(--danger);
   margin-top: 10px;
 }
+
+/* Avisos do protocolo. Dois pesos: 'grave' invalida o resultado (GET abaixo da TMB,
+   pesagens amontoadas), 'medio' distorce sem invalidar (dia registrado pela metade).
+   Ficam acima do número na tela de propósito — ver avisosHtml em js/views/protocolo.js. */
+.prot-aviso { border-left: 4px solid var(--warn, #c58a1a); }
+.prot-aviso.grave { border-left-color: var(--danger, #c0392b); }
+.prot-aviso h2 { font-size: 1rem; }
+.prot-aviso .meta { line-height: 1.5; }

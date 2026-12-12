@@ -56,6 +56,35 @@ const ViewProtocolo = (() => {
   const SUB_MIN = -30;
   const SUB_MAX = 50;
 
+  // Taxa metabólica basal por Mifflin-St Jeor. Serve de PISO FÍSICO: o gasto total não pode
+  // ser menor que o gasto deitado sem fazer nada. Quando a conta devolve um GET abaixo
+  // disso, não é um número impreciso — é sinal de que a entrada está errada.
+  //
+  // Em 11/12/2026 o protocolo do Victor devolveu 1.592 kcal/dia com TMB de ~1.800, e a tela
+  // mostrou o número sem reclamar. Duas semanas de registro foram pro lixo porque nada avisou.
+  function tmbDe(perfil) {
+    const p = perfil || {};
+    const peso = Number(p.peso), altura = Number(p.altura), idade = Number(p.idade);
+    if (!(peso > 0) || !(altura > 0) || !(idade > 0)) return null;
+    const base = 10 * peso + 6.25 * altura - 5 * idade;
+    return Math.round(base + (String(p.sexo || '').toLowerCase().startsWith('f') ? -161 : 5));
+  }
+
+  // Um dia registrado MUITO abaixo dos outros quase nunca é um dia de jejum: é registro que
+  // ficou pela metade. Ele entra na média e a puxa pra baixo, e como o GET é média de
+  // ingestão menos variação de peso, a média baixa vira GET baixo.
+  // Critério: menos de 55% da MEDIANA dos dias registrados. Mediana, e não média, porque a
+  // média já está contaminada justamente pelos dias que se quer achar.
+  function diasSuspeitos(comidas) {
+    if (!comidas || comidas.length < 4) return [];
+    const ord = comidas.map(c => c.kcal).sort((a, b) => a - b);
+    const meio = Math.floor(ord.length / 2);
+    const mediana = ord.length % 2 ? ord[meio] : (ord[meio - 1] + ord[meio]) / 2;
+    if (!(mediana > 0)) return [];
+    return comidas.filter(c => c.kcal < mediana * 0.55)
+      .map(c => ({ date: c.date, kcal: Math.round(c.kcal), mediana: Math.round(mediana) }));
+  }
+
   // ---- Cálculo puro (sem DOM, testável com node) ----
 
   // Mínimos quadrados em y = a + b*x, mais o erro padrão de b.
@@ -95,7 +124,7 @@ const ViewProtocolo = (() => {
 
   // pesos:     [{ date: 'YYYY-MM-DD', peso }]
   // ingestoes: [{ date: 'YYYY-MM-DD', kcal }]  — só dias COM registro
-  function calcular({ pesos, ingestoes, vet, inicio, dias, hoje, subnotificacao, observacoes }) {
+  function calcular({ pesos, ingestoes, vet, inicio, dias, hoje, subnotificacao, observacoes, perfil }) {
     const sub = Math.max(SUB_MIN, Math.min(SUB_MAX, Number(subnotificacao) || 0));
     const fim = Util.addDaysISO(inicio, dias - 1);
     const dentro = d => d >= inicio && d <= fim;
@@ -131,6 +160,13 @@ const ViewProtocolo = (() => {
       observacoes: (observacoes || '').trim(),
       viesKcal: null, ingestaoReal: null,
       getAjustado: null, getAjustadoMin: null, getAjustadoMax: null,
+      // ---- Diagnósticos: o que pode estar estragando a medição ----
+      // Existem porque a tela já entregou um resultado sem conteúdo com cara de resultado.
+      tmb: tmbDe(perfil),
+      abaixoDaTmb: false,
+      spanPesagens: null, diasSemPesarNoFim: null, pesagensConcentradas: false,
+      diasSuspeitos: diasSuspeitos(comidasNoPeriodo),
+      mediaSemSuspeitos: null,
     };
     if (r.mediaIngestao != null) r.desvioDoAlvo = r.mediaIngestao - vet;
 
@@ -155,6 +191,30 @@ const ViewProtocolo = (() => {
       r.conclusivo = r.margem <= PRECISAO_ALVO;
       if (!r.conclusivo) r.faltamDias = diasParaPrecisao(reg.residuo, reg.n);
     }
+
+    // Pesagens concentradas num pedaço do período. É o defeito mais caro e o menos visível:
+    // a contagem ("5 pesagens") parece boa, mas se as 5 estão nos 6 primeiros dias de 14 a
+    // reta é traçada num pedaço e ESTICADA pro resto. Σ(x-x̄)² cresce com o CUBO do span,
+    // então o span manda muito mais que a quantidade — 6 pesagens espalhadas em 19 dias
+    // valem mais que 14 amontoadas numa semana.
+    if (pesosNoPeriodo.length >= 2) {
+      const xs = pesosNoPeriodo.map(p => Util.daysBetween(inicio, p.date));
+      r.spanPesagens = Math.max(...xs) - Math.min(...xs) + 1;
+      r.diasSemPesarNoFim = Math.max(0, r.decorridos - 1 - Math.max(...xs));
+      // Dispara quando as pesagens cobrem menos de 60% do período decorrido, ou quando o
+      // último terço do período não tem nenhuma.
+      r.pesagensConcentradas = r.decorridos >= 7 &&
+        (r.spanPesagens < r.decorridos * 0.6 || r.diasSemPesarNoFim >= r.decorridos / 3);
+    }
+
+    // Média sem os dias de registro pela metade, pra mostrar o tamanho do estrago.
+    if (r.diasSuspeitos.length && comidasNoPeriodo.length > r.diasSuspeitos.length) {
+      const fora = new Set(r.diasSuspeitos.map(d => d.date));
+      r.mediaSemSuspeitos = media(comidasNoPeriodo.filter(c => !fora.has(c.date)).map(c => c.kcal));
+    }
+
+    // O piso físico. Checa contra o GET cru, não o ajustado: o ajustado carrega um palpite.
+    if (r.get != null && r.tmb) r.abaixoDaTmb = r.get < r.tmb;
 
     // O deslocamento pela subnotificação. É SOMA, não escala: o termo da balança
     // (inclinação × 7.700) não tem erro de registro dentro dele, então as duas pontas do
@@ -196,8 +256,34 @@ const ViewProtocolo = (() => {
       linhas.push(`Variação entre as médias: ${r.variacaoSemanal > 0 ? '+' : ''}${n(r.variacaoSemanal, 2)} kg`);
     }
     linhas.push('');
+    // Os problemas vão ANTES do número. Quem lê um relatório lê o número primeiro e o
+    // rodapé por último (quando lê) — então o que invalida tem que vir na frente.
+    const problemas = [];
+    if (r.abaixoDaTmb) {
+      problemas.push(`!! RESULTADO IMPOSSÍVEL: o GET calculado (${r.get}) ficou ABAIXO da taxa`);
+      problemas.push(`   metabólica basal estimada (~${r.tmb} kcal/dia). Gasto total não pode ser`);
+      problemas.push('   menor que gasto em repouso. NÃO usar este número.');
+    }
+    if (r.pesagensConcentradas) {
+      problemas.push(`!! Pesagens concentradas: as ${r.diasComPeso} pesagens cobrem ${r.spanPesagens} dia(s)`);
+      problemas.push(`   de um período de ${r.decorridos}${r.diasSemPesarNoFim ? `, e os últimos ${r.diasSemPesarNoFim} dias não têm nenhuma` : ''}.`);
+      problemas.push('   A reta foi traçada num pedaço do período e estendida ao resto.');
+    }
+    if (r.diasSuspeitos.length) {
+      problemas.push(`!! Registro incompleto em ${r.diasSuspeitos.length} dia(s): ` +
+        r.diasSuspeitos.map(d => `${Util.fmtDate(d.date)} (${d.kcal} kcal)`).join(', '));
+      if (r.mediaSemSuspeitos != null) {
+        problemas.push(`   Sem esse(s) dia(s) a média seria ${Math.round(r.mediaSemSuspeitos)} em vez de ${Math.round(r.mediaIngestao)} kcal/dia.`);
+      }
+    }
+    if (problemas.length) {
+      linhas.push('--- RESSALVAS QUE AFETAM O RESULTADO ---');
+      problemas.forEach(l => linhas.push(l));
+      linhas.push('');
+    }
     if (r.get != null) {
-      linhas.push(`GET estimado: ${r.get} kcal/dia (intervalo ${r.getMin} a ${r.getMax})`);
+      linhas.push(`GET estimado: ${r.get} kcal/dia (intervalo ${r.getMin} a ${r.getMax})`
+        + (r.abaixoDaTmb || r.pesagensConcentradas ? '   <-- ver ressalvas acima' : ''));
       linhas.push(r.conclusivo
         ? 'O intervalo já está estreito o suficiente para servir de base.'
         : `Intervalo ainda largo (${r.margem} kcal) — o número do meio ainda não é confiável.${r.faltamDias ? ` Estimativa: mais ${r.faltamDias} dias de pesagem para fechar.` : ''}`);
@@ -296,12 +382,62 @@ const ViewProtocolo = (() => {
     return { pesos, ingestoes };
   }
 
+  // Os avisos. Ficam ACIMA do número de propósito: quem abre a tela vê primeiro se o
+  // resultado presta, e só depois o resultado. Invertido, a pessoa lê o número, acredita, e
+  // o aviso vira nota de rodapé que ninguém leu — que foi exatamente o que aconteceu.
+  function avisosHtml(r) {
+    const av = [];
+    if (r.abaixoDaTmb) {
+      av.push({
+        peso: 'grave',
+        titulo: 'Este resultado é impossível',
+        texto: `O GET calculado (<strong>${r.get} kcal/dia</strong>) está ABAIXO da sua taxa
+          metabólica basal (~${r.tmb} kcal/dia), que é o que o corpo gasta deitado sem fazer
+          nada. Gasto total menor que gasto em repouso não existe. Não use este número: tem
+          erro na entrada, e os avisos abaixo provavelmente dizem onde.`,
+      });
+    }
+    if (r.pesagensConcentradas) {
+      av.push({
+        peso: 'grave',
+        titulo: 'As pesagens estão amontoadas',
+        texto: `Suas ${r.diasComPeso} pesagens cobrem ${r.spanPesagens} dia(s) de um período de
+          ${r.decorridos}${r.diasSemPesarNoFim ? `, e os últimos <strong>${r.diasSemPesarNoFim} dias não têm nenhuma</strong>` : ''}.
+          A reta de tendência é traçada nesse pedaço e esticada pro resto — o que ela mostra é
+          mais ruído de balança que mudança de gordura.
+          <br><br>O que conserta não é pesar MAIS vezes, é pesar ao longo de MAIS dias: a
+          precisão cresce com o cubo do intervalo coberto. Uma pesagem hoje vale mais que três
+          na mesma semana que as outras.`,
+      });
+    }
+    if (r.diasSuspeitos.length) {
+      const lista = r.diasSuspeitos.map(d => `${Util.fmtDate(d.date)} (${d.kcal} kcal)`).join(', ');
+      av.push({
+        peso: 'medio',
+        titulo: r.diasSuspeitos.length === 1 ? 'Um dia parece registrado pela metade' : 'Dias registrados pela metade',
+        texto: `${lista} — bem abaixo da sua mediana de ${r.diasSuspeitos[0].mediana} kcal.
+          Dia assim quase nunca é jejum, é registro que ficou faltando. Ele entra na média e a
+          puxa pra baixo, e média baixa vira GET baixo.
+          ${r.mediaSemSuspeitos != null ? `<br><br>Sem ele(s) a média iria de <strong>${Math.round(r.mediaIngestao)}</strong> para <strong>${Math.round(r.mediaSemSuspeitos)} kcal/dia</strong> — e o GET subiria o mesmo tanto.` : ''}
+          Complete o dia ou apague o registro: meio dia registrado é pior que dia nenhum,
+          porque dia nenhum fica de fora da média e meio dia entra.`,
+      });
+    }
+    if (!av.length) return '';
+    return av.map(a => `
+      <div class="card prot-aviso ${a.peso}">
+        <h2 style="margin-top:0">${a.peso === 'grave' ? '⛔' : '⚠'} ${a.titulo}</h2>
+        <p class="meta">${a.texto}</p>
+      </div>
+    `).join('');
+  }
+
   function render($app, state, api) {
     const c = config();
     if (!c.inicio) return renderConfig($app, state, api, c);
 
     const { pesos, ingestoes } = dadosDoPeriodo();
-    const r = calcular({ ...c, pesos, ingestoes, hoje: Util.todayISO() });
+    const r = calcular({ ...c, pesos, ingestoes, hoje: Util.todayISO(), perfil: Storage.getPerfil() });
     const n = (v, d = 0) => (v == null ? '—' : v.toFixed(d).replace('.', ','));
     const pct = r.dias ? Math.round((r.decorridos / r.dias) * 100) : 0;
 
@@ -315,6 +451,8 @@ const ViewProtocolo = (() => {
         <p class="meta">${Util.fmtDate(r.inicio)} a ${Util.fmtDate(r.fim)} · alvo ${r.vet} kcal/dia</p>
         <div class="prot-barra"><div class="prot-barra-fill" style="width:${pct}%"></div></div>
       </div>
+
+      ${avisosHtml(r)}
 
       ${r.get != null ? `
         <div class="card prot-destaque">
