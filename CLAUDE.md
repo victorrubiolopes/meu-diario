@@ -82,10 +82,24 @@ pra não precisar perguntar de novo:
   motivo é estrutural: **quando dois exercícios do plano usam o MESMO peso, não dá pra
   separar.** Em 01/12, Crucifixo Inverso e Remada Curvada estão os dois com 10kg e caem num
   bloco só. Reps ajudam às vezes, nome do relógio às vezes — nenhum dos dois sempre.
-- **O APP É O GABARITO, não o Strava.** O Victor marca certo no app; a bagunça é do relógio.
-  Então não há o que corrigir no Strava: ele serve pra caloria da sessão (que não depende do
-  nome do exercício) e pra recuperar treino que não foi lançado. Identificar exercício pelo
-  Strava só vale quando o treino NÃO está no app.
+### Divisão de fonte (regra do Victor, 12/12/2026)
+
+**O que FOI FEITO vem do app. O ESFORÇO vem do Strava.** São domínios separados e não se
+discute qual está certo — cada um é autoridade no seu.
+
+- **App manda em**: exercício, carga, reps, séries, comida, peso, medidas. O Victor marca
+  certo lá. Os nomes errados do relógio não corrigem nada disso, e não há por que tentar
+  consertar o Strava (não dá, de todo jeito — a conexão é só leitura).
+- **Strava manda em**: frequência cardíaca, zonas, calorias da sessão, relative effort,
+  duração real, ritmo, distância, elevação. **Nada disso o relógio passa pro app**, então
+  é o Strava ou é estimativa minha — e medida ganha de estimativa sempre.
+
+Na prática: toda pergunta sobre gasto, intensidade, esforço ou comparação entre períodos
+começa puxando o Strava, não calculando por MET. O MET continua no app porque ele precisa
+funcionar sem nuvem, mas quando houver sessão no Strava, o número dela é o que vale.
+
+Identificar exercício pelo Strava só vale quando o treino NÃO está no app — aí é o único
+jeito de recuperar.
 - **Os HORÁRIOS das séries não valem nada.** Ele às vezes esquece de marcar e marca no
   descanso, fazendo o exercício enquanto o relógio contava descanso. Peso e reps são
   confiáveis; quando cada série aconteceu, não. Qualquer conta de tempo sob carga,
