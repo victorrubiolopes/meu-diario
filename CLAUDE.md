@@ -31,6 +31,14 @@ Tudo em **português (pt-BR)**: interface, comentários, mensagens de commit e c
 - `js/app.js` — bootstrap, roteamento, FAB e `aplicarSeeds()` (mergeSeeds + migrações de dados).
 - `firestore.rules` — regras de segurança do Firestore (NÃO há deploy automático — colar manualmente no Console).
 
+## Como responder ao Victor (pedido dele, 12/12/2026)
+
+**Resposta curta, uma mensagem só.** Ler tudo, analisar, tirar as conclusões e entregar o
+resultado — não a investigação. Sem tabela de hipótese descartada, sem passo a passo do
+raciocínio, sem repetir o que ele já sabe. O caminho longo vai pro comentário no código ou
+pro arquivo de análise, que ficam lá pra quem precisar; a mensagem leva só o que muda alguma
+coisa pra ele. Quando a conclusão for "não muda nada", dizer isso em uma linha e parar.
+
 ## Convenções (IMPORTANTE seguir sempre)
 1. **Cache-bust**: qualquer mudança em JS/CSS exige **subir o `?v=N`** em TODOS os `?v=` do `index.html`
    (compartilham o mesmo número). Sem isso, o navegador serve o arquivo velho.
