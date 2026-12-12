@@ -45,6 +45,35 @@ Tudo em **português (pt-BR)**: interface, comentários, mensagens de commit e c
    antes de começar (o Victor commita direto na `main` com frequência entre sessões).
    Depois: commit → push → PR → merge na `main`.
 
+## Strava (conectado em 11/12/2026, leitura via MCP)
+
+Dá acesso às atividades reais do Victor: corrida, musculação, bike, com calorias estimadas
+pelo Strava. Serve pra duas coisas que o app sozinho não faz — conferir se o gasto com
+exercício mudou entre períodos, e recuperar um treino que não foi lançado à mão.
+
+**O detalhe de musculação vem em `get_strength_workout_details`**, série a série com peso e
+reps. Mas o relógio nomeia errado e agrupa de um jeito que engana. Os padrões já observados,
+pra não precisar perguntar de novo:
+
+- **"Pull Up" com carga de 20kg é Abdominal Supra com Carga.** Barra fixa com peso adicional
+  não existe na rotina dele; 20kg bate com o abdominal do plano de Peito.
+- **Exercícios "Unknown" são a maioria.** Identificar pela ORDEM DO PLANO (`treino_planos`)
+  mais o peso, não pelo nome.
+- **Leg press e panturrilha vêm INTERCALADOS**, porque ele faz panturrilha no descanso do
+  leg. No mesmo bloco de peso: **15 reps = Leg Press 45, 10 reps = Panturrilha no Leg Press**.
+  Sem isso parece um exercício só com 6 séries.
+- **Última série de um exercício pode vir com as 3 somadas** (ex: 55kg × 60 reps = 3×20).
+  Ele faz isso de propósito, pra registrar mais rápido.
+- **Agachamento Hack aparece como "Squat"**, e a 3ª série costuma cair em "Unknown".
+
+Rodízio dos planos: Costas/bíceps/ombro → Peito/tríceps/abdome → Inferiores, alternando
+conforme ele descansa ou não. O dia se identifica pelo exercício âncora: Deadlift+Squat =
+Inferiores; Supino = Peito; Barra Fixa = Costas.
+
+**Não dá pra escrever treino no diário por nenhum caminho automático** — a `caixaEntrada` só
+aceita `alimentacao`, fixo no código. Treino recuperado do Strava é entregue como texto pro
+Victor lançar.
+
 ## Modelo de nuvem (Firestore)
 - `users/{uid}` — snapshot privado do diário (SYNC_KEYS + perfil). Lê: o dono ou o admin/nutri do paciente.
 - `profiles/{uid}` — perfil público (email, displayName, `nutriId`). `nutriId` é gravado **só na criação**, via link de convite.
