@@ -488,7 +488,10 @@ function kcalCorridaLiquido(distanceKm, timeMin, peso) {
 // O QUE NÃO EXPLICA A DISPERSÃO, tudo testado e tudo descartado:
 //   - FC média: r=0,69, mas varia só 19% enquanto o gasto/min varia 125%. Aponta a direção
 //     com amplitude pequena demais pra servir. (E as 4 sessões ficaram todas na Zona 1.)
-//   - Tempo sob carga: 23% numa sessão e 20% noutra, com gasto/min diferindo 74%.
+//   - Tempo sob carga: 23% numa sessão e 20% noutra, com gasto/min diferindo 74%. E ESSA
+//     MÉTRICA NEM SERVE: o Victor às vezes esquece de marcar a série e marca durante o
+//     descanso, então o relógio grava carga quando ele descansava e vice-versa. Os
+//     horários de série do Strava não medem tempo sob carga. Não refazer esse teste.
 //   - Duração: parecia resolver (r=-0,96 em 4 sessões), mas com 50 cai pra r=-0,23. Era acaso.
 //   - Grupo muscular: 18/11 (costas, superior) teve o MAIOR gasto/min da amostra e 22/11
 //     (peito, também superior) o MENOR. A hipótese "perna gasta mais" não se sustenta.

@@ -73,6 +73,10 @@ pra não precisar perguntar de novo:
 - **Última série de um exercício pode vir com as 3 somadas** (ex: 55kg × 60 reps = 3×20).
   Ele faz isso de propósito, pra registrar mais rápido.
 - **Agachamento Hack aparece como "Squat"**, e a 3ª série costuma cair em "Unknown".
+- **Os HORÁRIOS das séries não valem nada.** Ele às vezes esquece de marcar e marca no
+  descanso, fazendo o exercício enquanto o relógio contava descanso. Peso e reps são
+  confiáveis; quando cada série aconteceu, não. Qualquer conta de tempo sob carga,
+  densidade ou intervalo tirada daí é lixo — já testei e não serve.
 
 Rodízio dos planos: Costas/bíceps/ombro → Peito/tríceps/abdome → Inferiores, alternando
 conforme ele descansa ou não. O dia se identifica pelo exercício âncora: Deadlift+Squat =
