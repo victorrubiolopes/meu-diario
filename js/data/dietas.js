@@ -474,14 +474,31 @@ function kcalCorridaLiquido(distanceKm, timeMin, peso) {
 //
 // Fica registrado pra quem for ler um balanço de dia com corrida longa: ali o app provavelmente
 // está generoso, na casa de 15 a 25%.
-// VERIFICAÇÃO DE 12/12/2026, com 15 sessões do Strava (contra as 8 de antes):
-// MET BRUTO medido ficou em 3,39 de média, e a estimativa do app errou +6% no conjunto.
-// O 3,5 do Compêndio continua, agora com dado melhor sustentando — a diferença pro 3,39
-// medido é 3%, muito abaixo da dispersão sessão a sessão, que vai de -34% a +48%.
+// VERIFICAÇÃO DE 12/12/2026, AGORA COM 50 SESSÕES do Strava. Substitui a leitura anterior,
+// que eu tinha feito com 4 sessões e que estava errada em dois pontos.
 //
-// ESSA DISPERSÃO É O NÚMERO HONESTO DO MÉTODO. Duração sozinha não distingue um treino de
-// pernas pesado de um de braço arrastado, e nenhum MET fixo vai distinguir. Serve pra média
-// de semana, não pra fechar o balanço de um dia específico.
+// MET medido médio: 3,51. O app usa 3,50 — diferença de 0,3%. O erro médio do app no conjunto
+// é +3,9%, com 64% das sessões dentro de ±20%.
+//
+// A DISPERSÃO QUE EU TINHA REGISTRADO, de -34% a +48%, É AMPLITUDE DE EXTREMOS, NÃO A FAIXA
+// TÍPICA — e isso foi culpa da amostra. As 4 sessões que eu tinha usado eram as que tinham
+// frequência cardíaca, e por azar incluíam literalmente o mínimo (-35%) e o máximo (+47%) das
+// 50. A dispersão real é desvio padrão de 22 pontos, p10 a p90 de -20% a +40%.
+//
+// O QUE NÃO EXPLICA A DISPERSÃO, tudo testado e tudo descartado:
+//   - FC média: r=0,69, mas varia só 19% enquanto o gasto/min varia 125%. Aponta a direção
+//     com amplitude pequena demais pra servir. (E as 4 sessões ficaram todas na Zona 1.)
+//   - Tempo sob carga: 23% numa sessão e 20% noutra, com gasto/min diferindo 74%.
+//   - Duração: parecia resolver (r=-0,96 em 4 sessões), mas com 50 cai pra r=-0,23. Era acaso.
+//   - Grupo muscular: 18/11 (costas, superior) teve o MAIOR gasto/min da amostra e 22/11
+//     (peito, também superior) o MENOR. A hipótese "perna gasta mais" não se sustenta.
+//
+// O ÚNICO PADRÃO QUE SOBROU é nas pontas de duração, e vale como nota de leitura, não como
+// mudança de fórmula: abaixo de 25 min o app erra +15%, acima de 70 min erra +22%. Entre
+// 35 e 70 min, onde estão 40 das 50 sessões, o erro médio é de +1% a +5%.
+//
+// Serve pra média de semana. Pra fechar o balanço de um dia específico, a incerteza de uma
+// sessão isolada continua sendo de ±20 pontos — só que agora isso está medido, não suposto.
 const MET_MUSCULACAO = 3.5;
 function kcalMusculacaoLiquido(duracaoMin, peso) {
   if (!duracaoMin || !peso) return 0;
