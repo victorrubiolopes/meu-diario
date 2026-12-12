@@ -63,8 +63,10 @@ exercício mudou entre períodos, e recuperar um treino que não foi lançado à
 reps. Mas o relógio nomeia errado e agrupa de um jeito que engana. Os padrões já observados,
 pra não precisar perguntar de novo:
 
-- **"Pull Up" com carga de 20kg é Abdominal Supra com Carga.** Barra fixa com peso adicional
-  não existe na rotina dele; 20kg bate com o abdominal do plano de Peito.
+- **"Pull Up" é SEMPRE Abdominal Supra com Carga, qualquer carga.** Barra fixa com peso
+  adicional não existe na rotina dele. Já apareceu com 20kg (04/12) e com 10kg (22/11) — a
+  regra é o nome, não o peso. A barra fixa de verdade dele é a Gráviton, que o relógio grava
+  como "Unknown" com carga alta (40 a 50kg, que é o contrapeso).
 - **Exercícios "Unknown" são a maioria.** Identificar pela ORDEM DO PLANO (`treino_planos`)
   mais o peso, não pelo nome.
 - **Leg press e panturrilha vêm INTERCALADOS**, porque ele faz panturrilha no descanso do
@@ -73,6 +75,17 @@ pra não precisar perguntar de novo:
 - **Última série de um exercício pode vir com as 3 somadas** (ex: 55kg × 60 reps = 3×20).
   Ele faz isso de propósito, pra registrar mais rápido.
 - **Agachamento Hack aparece como "Squat"**, e a 3ª série costuma cair em "Unknown".
+- **"Barbell Deadlift" com halteres leves é Remada Curvada; "Bench Press" com halteres é
+  Desenvolvimento Arnold.** O relógio classifica pelo padrão de movimento, não pelo aparelho.
+- **TESTE CEGO de 12/12/2026** (identificar pelo Strava e conferir contra o app depois):
+  22/11 saiu 6 de 6 exercícios na ordem certa. Mas 24/11 e 01/12 só saíram em parte, e o
+  motivo é estrutural: **quando dois exercícios do plano usam o MESMO peso, não dá pra
+  separar.** Em 01/12, Crucifixo Inverso e Remada Curvada estão os dois com 10kg e caem num
+  bloco só. Reps ajudam às vezes, nome do relógio às vezes — nenhum dos dois sempre.
+- **O APP É O GABARITO, não o Strava.** O Victor marca certo no app; a bagunça é do relógio.
+  Então não há o que corrigir no Strava: ele serve pra caloria da sessão (que não depende do
+  nome do exercício) e pra recuperar treino que não foi lançado. Identificar exercício pelo
+  Strava só vale quando o treino NÃO está no app.
 - **Os HORÁRIOS das séries não valem nada.** Ele às vezes esquece de marcar e marca no
   descanso, fazendo o exercício enquanto o relógio contava descanso. Peso e reps são
   confiáveis; quando cada série aconteceu, não. Qualquer conta de tempo sob carga,
