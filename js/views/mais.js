@@ -835,10 +835,32 @@ Coxa: 58 cm
     const dietas = Storage.getAll('dietas_custom');
     const temPacote = typeof DIETA_VICTOR !== 'undefined';
     const temGabi = typeof DIETA_GABI !== 'undefined';
+    const temProv = typeof DIETA_PROVISORIA !== 'undefined';
+    const provCarregada = temProv && dietas.some(d => d.fonte === DIETA_PROVISORIA.fonte);
     const gabiCarregada = temGabi && dietas.some(d => d.fonte === DIETA_GABI.fonte);
     const pacoteJaCarregado = temPacote && dietas.some(d => d.fonte === DIETA_VICTOR.fonte);
 
     $app.innerHTML = `
+      ${temProv ? `
+        <div class="card">
+          <h2>🍱 ${Util.escapeHtml(DIETA_PROVISORIA.dieta.nome)}</h2>
+          <p class="meta">${DIETA_PROVISORIA.dieta.kcal} kcal · P ${DIETA_PROVISORIA.dieta.protein}g · C ${DIETA_PROVISORIA.dieta.carb}g · G ${DIETA_PROVISORIA.dieta.fat}g · F ${DIETA_PROVISORIA.dieta.fiber}g · ${DIETA_PROVISORIA.sodioDia}mg de sódio</p>
+          <p class="meta">${Util.escapeHtml(DIETA_PROVISORIA.profissional)}. Cria as ${DIETA_PROVISORIA.combos.length} refeições como combos, prontos pra lançar em um toque.</p>
+          <p class="meta" style="border-left:3px solid var(--accent);padding-left:8px">
+            <strong>Mesma coisa todos os dias</strong>, inclusive nos de bicicleta. Almoço e jantar
+            são intercambiáveis — 120g de frango ou 110g de carne de panela, 17 kcal de diferença.
+          </p>
+          <button class="${provCarregada ? 'secondary' : 'primary'}" id="carregar-dieta-prov" style="margin-top:8px">
+            ${provCarregada ? 'Recarregar (atualiza o que já existe)' : 'Carregar a dieta provisória'}
+          </button>
+          <details style="margin-top:10px">
+            <summary class="meta">Como foi montada</summary>
+            <ul class="meta" style="margin:6px 0 0;padding-left:18px;line-height:1.5">
+              ${DIETA_PROVISORIA.observacoes.map(o => `<li>${Util.escapeHtml(o)}</li>`).join('')}
+            </ul>
+          </details>
+        </div>
+      ` : ''}
       ${temGabi ? `
         <div class="card">
           <h2>🥗 ${Util.escapeHtml(DIETA_GABI.dieta.nome)}</h2>
@@ -917,6 +939,33 @@ Coxa: 58 cm
         </div>
       ` : ''}
     `;
+
+    const btnProv = document.getElementById('carregar-dieta-prov');
+    if (btnProv) {
+      btnProv.addEventListener('click', () => {
+        const existente = Storage.getAll('dietas_custom').find(d => d.fonte === DIETA_PROVISORIA.fonte);
+        let dietaId;
+        if (existente) {
+          Storage.update('dietas_custom', existente.id, { ...DIETA_PROVISORIA.dieta, fonte: DIETA_PROVISORIA.fonte });
+          dietaId = existente.id;
+        } else {
+          dietaId = Storage.add('dietas_custom', { ...DIETA_PROVISORIA.dieta, fonte: DIETA_PROVISORIA.fonte }).id;
+        }
+        // Upsert por nome, igual ao pacote da Gabi: recarregar atualiza em vez de duplicar.
+        const combos = Storage.getAll('combos');
+        DIETA_PROVISORIA.combos.forEach(c => {
+          const novo = { nome: c.nome, horario: c.horario, itens: c.itens.map(i => ({ ...i })), fonte: DIETA_PROVISORIA.fonte };
+          const j = combos.findIndex(x => (x.nome || '').trim().toLowerCase() === c.nome.trim().toLowerCase());
+          if (j >= 0) { novo.id = combos[j].id; combos[j] = novo; }
+          else { novo.id = Storage.uid(); combos.push(novo); }
+        });
+        Storage.saveAll('combos', combos);
+        const p = Storage.getPerfil();
+        Storage.savePerfil({ ...p, dietaTemplate: null, metaCustom: null, dietaCustomId: dietaId });
+        alert(`✅ Dieta aplicada como objetivo e ${DIETA_PROVISORIA.combos.length} combos criados.`);
+        api.back();
+      });
+    }
 
     const btnGabi = document.getElementById('carregar-dieta-gabi');
     if (btnGabi) {
