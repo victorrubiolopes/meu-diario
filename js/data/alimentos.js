@@ -39,6 +39,16 @@ const ALIMENTOS_PADRAO = [
   { name: 'Farelo de aveia', categoria: 'carboidrato', portionLabel: '1 colher sopa (15g)', portionGrams: 15, kcal: 55, carbs: 8.6, sugars: 0.2, protein: 2.3, fat: 1.2, satFat: 0.2, transFat: 0, fiber: 1.5, sodium: 0.5 },
   { name: 'Whey protein (pó)', categoria: 'proteina', portionLabel: '1 scoop (30g)', portionGrams: 30, kcal: 120, carbs: 3, sugars: 2, protein: 24, fat: 1.5, satFat: 0.5, transFat: 0, fiber: 0, sodium: 50 },
   { name: 'Whey Protein Growth Chocolate', categoria: 'proteina', portionLabel: '30g (2 dosadores)', portionGrams: 30, kcal: 122, carbs: 2.7, sugars: 1.7, protein: 23, fat: 2.1, satFat: 0.9, transFat: 0, fiber: 0, sodium: 45 },
+  // Do ROTULO do pacote (foto de 14/12/2026), nao de tabela: 105 kcal e 21g de proteina por
+  // dosador de 30g. A tabela do pacote tem os aminoacidos desalinhados na coluna, o que deixa
+  // ambiguo se a gordura e 0,3g ou 1,167g. Atwater decide: com 0,3g da 105,9 kcal contra 105
+  // declarado (+0,9%); com 1,167g daria 113,7 (+8,3%). O 1167 e a Valina - 5,6% da proteina,
+  // que e o valor tipico de whey. Por isso 0,3g.
+  //
+  // 350 kcal/100g e 70% de proteina: e CONCENTRADO, nao isolado (isolado passa de 85%). Isso
+  // confirma POR ROTULO o que a Gabi recebeu como observacao - o plano dela contava com teor
+  // maior. O generico que eu usava antes (400 kcal, 80% de proteina) superestimava em 14%.
+  { name: 'Whey Dark Lab (Cookies n Cream)', categoria: 'proteina', portionLabel: '1 dosador (30g)', portionGrams: 30, kcal: 105, carbs: 4.8, sugars: 3.2, protein: 21, fat: 0.3, satFat: 0, transFat: 0, fiber: 0, sodium: 54 },
   { name: 'Pão de forma integral', categoria: 'carboidrato', portionLabel: '1 fatia (25g)', portionGrams: 25, kcal: 63, carbs: 12.5, sugars: 1.5, protein: 2.4, fat: 0.9, satFat: 0.2, transFat: 0, fiber: 1.7, sodium: 127 },
   // Lido do rótulo (foto da embalagem de 500g). Valores declarados por 100g: 261 kcal,
   // 52 C, 5,4 açúcares (4,8 adicionados), 8,1 P, 2,4 G, 0,5 sat, 0 trans, 3,1 fibra,
