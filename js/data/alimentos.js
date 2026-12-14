@@ -176,6 +176,12 @@ const ALIMENTOS_PADRAO = [
   { name: 'Gema de ovo', categoria: 'proteina', portionLabel: '1 unidade (17g)', portionGrams: 17, kcal: 55, carbs: 0.3, sugars: 0.3, protein: 2.7, fat: 4.5, satFat: 1.6, transFat: 0, fiber: 0, sodium: 8 },
   { name: 'Ovo frito', categoria: 'proteina', portionLabel: '1 unidade (50g)', portionGrams: 50, kcal: 120, carbs: 0.6, sugars: 0.6, protein: 7.8, fat: 9.3, satFat: 2.8, transFat: 0, fiber: 0, sodium: 83 },
 
+  // Sal refinado: NaCl e 39,34% sodio em massa, entao 1g de sal = 393mg de sodio.
+  // Zero caloria e zero macro - existe aqui so pra o sodio das marmitas aparecer na conta.
+  // Sem ele o dia fecha em 711mg, metade da ingestao adequada de 1500mg, o que fez parecer
+  // que a dieta era pobre em sodio quando na verdade a planilha e que nao contava o tempero.
+  { name: 'Sal de cozinha', categoria: 'outro', portionLabel: '1g (1/5 de colher de cha)', portionGrams: 1, kcal: 0, carbs: 0, sugars: 0, protein: 0, fat: 0, satFat: 0, transFat: 0, fiber: 0, sodium: 393 },
+
   // Carnes
   // Frango (fonte: TACO 4ª ed., NEPA/UNICAMP — valores por 100g de parte comestível, sem pele)
   { name: 'Peito de frango cru', categoria: 'proteina', portionLabel: '100g', portionGrams: 100, kcal: 119, carbs: 0, sugars: 0, protein: 21.5, fat: 3, satFat: 0.9, transFat: 0, fiber: 0, sodium: 56 },
