@@ -332,7 +332,7 @@ const ViewProtocolo = (() => {
         linhas.push('4) Serve também para ler os macros em GRAMAS, que são em unidades reais:');
         linhas.push(`   se o registro está ${n(Math.abs(r.subnotificacao))}% ${falta ? 'baixo' : 'alto'}, a proteína e as demais quantidades`);
         linhas.push(`   realmente ingeridas estão ~${n(Math.abs(r.subnotificacao))}% ${falta ? 'acima' : 'abaixo'} das da planilha. Isso pesa na`);
-        linhas.push('   checagem da meta proteica diante do histórico renal.');
+        linhas.push('   leitura da meta proteica em gramas.');
         linhas.push('');
         linhas.push('5) Se o cuidado com o registro mudar no meio do protocolo, o cancelamento do');
         linhas.push('   item 2 deixa de valer e os dois números perdem comparabilidade.');

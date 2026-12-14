@@ -154,8 +154,7 @@ G.combos.forEach(c => ok(!!c.pdfPorRefeicao, `${c.horario} guarda o total do PDF
 console.log('\n--- o whey é o produto real, não o prescrito ---');
 // O PDF pede whey ISOLADO; o que o Victor tem é concentrado (21g de proteína por dose
 // contra ~27g de um isolado). O pacote leva o produto real, porque a conta do protocolo usa
-// o que foi comido — mas a troca tem que estar documentada, já que a meta proteica está
-// pendente de confirmação pelo histórico renal.
+// o que foi comido — mas a troca tem que estar documentada, porque muda a meta proteica.
 const lanche = G.combos.find(c => c.horario === '16:00');
 const whey = lanche.itens.find(i => /whey/i.test(i.foodName));
 ok(!!whey && /Dark Lab/.test(whey.foodName), 'o lanche da tarde usa o whey que ele tem de verdade');
@@ -169,7 +168,8 @@ console.log('\n--- as orientações do protocolo vieram junto ---');
 ok(G.observacoes.length >= 6, `${G.observacoes.length} observações`);
 ok(G.observacoes.some(o => /não são equivalentes em caloria/i.test(o)),
   'avisa que as substituições do PDF não são equivalentes');
-ok(G.observacoes.some(o => /renal/i.test(o)), 'registra a pendência da meta proteica');
+ok(G.observacoes.some(o => /172g/.test(o) && /158g/.test(o)),
+  'registra a divergência entre os 172g do plano e os 158g citados');
 ok(G.protocolo.vet === 2400 && G.protocolo.dias === 14, 'guarda o alvo e a duração do protocolo');
 
 console.log(falhas === 0 ? '\nTODOS OS TESTES PASSARAM\n' : `\n${falhas} TESTE(S) FALHARAM\n`);

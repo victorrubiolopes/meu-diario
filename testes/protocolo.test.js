@@ -223,7 +223,7 @@ console.log('\n--- o resumo explica para que serve cada um dos dois números ---
   ok(/GET MEDIDO/.test(txt) && /se cancela/.test(txt), 'manda tirar a meta do medido, e explica por quê');
   ok(/duas vezes/.test(txt), 'avisa do risco de contar o erro duas vezes');
   ok(/fórmula/.test(txt) && /2\.750/.test(txt), 'e diz que é o corrigido que se compara com a fórmula');
-  ok(/gramas/i.test(txt) && /renal/.test(txt), 'liga a correção aos macros em gramas e ao histórico renal');
+  ok(/gramas/i.test(txt), 'liga a correção à leitura dos macros em gramas');
   ok(/whey do plano é concentrado/.test(txt), 'as observações livres entram no resumo');
 }
 {
