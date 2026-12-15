@@ -122,7 +122,7 @@ service cloud.firestore {
       // Dois formatos, e cada um só aceita as chaves do seu: refeição (o original) e treino
       // (vindo do Strava). 'tipo' ausente significa refeição, pra não quebrar depósito antigo
       // que esteja na fila no momento em que estas regras subirem.
-      allow create: if ehAgente() && (depositoRefeicao() || depositoTreino());
+      allow create: if ehAgente() && (depositoRefeicao() || depositoTreino() || depositoAtividade());
       // Depósito não se edita: o que foi escrito é o que o dono vai ver.
       allow update: if false;
     }
@@ -149,6 +149,21 @@ service cloud.firestore {
         && request.resource.data.exercicios.size() <= 30
         && request.resource.data.notas is string
         && request.resource.data.notas.size() <= 500;
+    }
+
+    // Corrida e cardio: sem lista de exercícios, mas com distância, tempo e modalidade.
+    // 'modalidade' é validada contra as sete do seletor do app — string livre aqui criaria
+    // um registro que a tela de Cardio não sabe exibir de volta.
+    function depositoAtividade() {
+      return request.resource.data.keys().hasOnly(['uid', 'tipo', 'date', 'modalidade', 'distanceKm', 'timeMin', 'fcMedia', 'fcMax', 'notas', 'criadoEm', 'origem'])
+        && (request.resource.data.tipo == 'corrida' || request.resource.data.tipo == 'cardio')
+        && request.resource.data.uid is string
+        && request.resource.data.date is string
+        && request.resource.data.notas is string
+        && request.resource.data.notas.size() <= 500
+        && (request.resource.data.tipo == 'corrida' || request.resource.data.modalidade in [
+             'Bicicleta ergométrica', 'Bicicleta (rua)', 'Elíptico',
+             'Esteira (caminhada)', 'Escada / simulador', 'Remo', 'Outro']);
     }
 
     match /sharedFoods/{doc}     { allow read, write: if request.auth != null; }

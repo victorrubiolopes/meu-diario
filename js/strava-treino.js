@@ -167,7 +167,40 @@
     return { exercicios, avisos, plano: tipoPlano };
   }
 
-  const api = { blocos, montar, identificarPlano, separarLegPanturrilha, expandirSerieSomada, APELIDOS };
+  // ---------------------------------------------------------------------------------------
+  // Para onde cada esporte do Strava vai no diário. O app tem TRÊS listas separadas, e o
+  // destino muda o que precisa ser gravado: corrida quer distância e tempo, cardio quer
+  // modalidade, musculação quer a lista de exercícios.
+  //
+  // As modalidades de cardio são exatamente as sete do seletor em js/views/treino.js. Usar
+  // uma string fora dessa lista criaria um registro que a tela não sabe mostrar de volta.
+  const DESTINOS = {
+    WeightTraining:    { lista: 'treino' },
+    Run:               { lista: 'corridas' },
+    TrailRun:          { lista: 'corridas' },
+    VirtualRun:        { lista: 'corridas' },
+    Ride:              { lista: 'cardio', modalidade: 'Bicicleta (rua)' },
+    MountainBikeRide:  { lista: 'cardio', modalidade: 'Bicicleta (rua)' },
+    GravelRide:        { lista: 'cardio', modalidade: 'Bicicleta (rua)' },
+    VirtualRide:       { lista: 'cardio', modalidade: 'Bicicleta ergométrica' },
+    Elliptical:        { lista: 'cardio', modalidade: 'Elíptico' },
+    StairStepper:      { lista: 'cardio', modalidade: 'Escada / simulador' },
+    Rowing:            { lista: 'cardio', modalidade: 'Remo' },
+    VirtualRow:        { lista: 'cardio', modalidade: 'Remo' },
+    // Caminhada e trilha entram como esteira porque é a modalidade de caminhada que o app
+    // tem — o MET é o mesmo, e o nome no seletor é o que menos importa aqui.
+    Walk:              { lista: 'cardio', modalidade: 'Esteira (caminhada)' },
+    Hike:              { lista: 'cardio', modalidade: 'Esteira (caminhada)' },
+    Workout:           { lista: 'cardio', modalidade: 'Outro' },
+  };
+
+  // Esporte desconhecido vira cardio 'Outro' em vez de sumir: o diário perder um treino é
+  // pior do que ele entrar com a modalidade genérica, que a pessoa corrige em dois toques.
+  function destinoDe(sportType) {
+    return DESTINOS[sportType] || { lista: 'cardio', modalidade: 'Outro' };
+  }
+
+  const api = { blocos, montar, identificarPlano, separarLegPanturrilha, expandirSerieSomada, APELIDOS, DESTINOS, destinoDe };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.StravaTreino = api;
 }(typeof globalThis !== 'undefined' ? globalThis : this));
