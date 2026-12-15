@@ -450,7 +450,39 @@ const Cloud = (() => {
       for (const doc of snap.docs) {
         const d = doc.data() || {};
         const itens = Array.isArray(d.itens) ? d.itens : [];
-        if (!vistos.has(doc.id) && itens.length && d.date && d.mealType) {
+        if (!vistos.has(doc.id) && d.tipo === 'treino' && d.date) {
+          // TREINO (vem do Strava). A DEDUPLICAÇÃO É AQUI, E TEM QUE SER: o agente não lê o
+          // diário — é o que torna a caixa de entrada aceitável — então ele não tem como
+          // saber o que já está lançado. Deposita candidatos e quem descarta é o app.
+          // Por data, porque treino do Strava não carrega o id do registro local.
+          const jaTem = Storage.getByDate('treino', d.date).length > 0;
+          if (!jaTem) {
+            const ex = Array.isArray(d.exercicios) ? d.exercicios : [];
+            const salvo = Storage.add('treino', {
+              date: d.date,
+              exercises: ex,
+              notes: d.notas || '',
+              duracaoMin: d.duracaoMin || null,
+              fcMedia: d.fcMedia || null,
+              fcMax: d.fcMax || null,
+            });
+            Storage.add('notificacoes', {
+              tipo: 'treinoRecebido',
+              titulo: 'Treino do Strava lançado pra você',
+              texto: `${d.date} · ${ex.length} ${ex.length === 1 ? 'exercício' : 'exercícios'}`
+                + (d.duracaoMin ? ` · ${d.duracaoMin} min` : '')
+                + ' · CONFIRA as cargas, o relógio troca nome de exercício',
+              criadoEm: Date.now(),
+              lida: false,
+              desfazer: salvo && salvo.id ? [salvo.id] : [],
+              // Sem isto o desfazer tentaria remover de 'alimentacao', apagaria o aviso e
+              // deixaria o treino no diário — ou seja, falharia em silêncio.
+              desfazerKey: 'treino',
+            });
+            entraram++;
+          }
+          vistos.add(doc.id);
+        } else if (!vistos.has(doc.id) && itens.length && d.date && d.mealType) {
           const ids = [];
           itens.forEach(it => {
             const salvo = Storage.add('alimentacao', {
