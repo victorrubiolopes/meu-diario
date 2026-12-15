@@ -482,6 +482,41 @@ const Cloud = (() => {
             entraram++;
           }
           vistos.add(doc.id);
+        } else if (!vistos.has(doc.id) && (d.tipo === 'corrida' || d.tipo === 'cardio') && d.date) {
+          // CORRIDA E CARDIO (também do Strava). Mesma deduplicação do treino, pelo mesmo
+          // motivo: o agente não enxerga o diário. Aqui ela é por data E modalidade, porque
+          // pedalar de manhã e correr à tarde no mesmo dia é rotina, não exceção.
+          const lista = d.tipo === 'corrida' ? 'corridas' : 'cardio';
+          const doDia = Storage.getByDate(lista, d.date);
+          const jaTem = lista === 'corridas'
+            ? doDia.length > 0
+            : doDia.some(c => (c.modalidade || '') === (d.modalidade || ''));
+          if (!jaTem) {
+            const salvo = Storage.add(lista, {
+              date: d.date,
+              timeMin: d.timeMin || null,
+              distanceKm: d.distanceKm || null,
+              notes: d.notas || '',
+              fcMedia: d.fcMedia || null,
+              fcMax: d.fcMax || null,
+              order: Date.now(),
+              ...(lista === 'cardio' ? { modalidade: d.modalidade || 'Outro' } : {}),
+            });
+            const oque = lista === 'corridas' ? 'Corrida' : (d.modalidade || 'Cardio');
+            Storage.add('notificacoes', {
+              tipo: 'treinoRecebido',
+              titulo: 'Atividade do Strava lançada pra você',
+              texto: `${oque} de ${d.date}`
+                + (d.distanceKm ? ` · ${d.distanceKm} km` : '')
+                + (d.timeMin ? ` · ${Math.round(d.timeMin)} min` : ''),
+              criadoEm: Date.now(),
+              lida: false,
+              desfazer: salvo && salvo.id ? [salvo.id] : [],
+              desfazerKey: lista,
+            });
+            entraram++;
+          }
+          vistos.add(doc.id);
         } else if (!vistos.has(doc.id) && itens.length && d.date && d.mealType) {
           const ids = [];
           itens.forEach(it => {

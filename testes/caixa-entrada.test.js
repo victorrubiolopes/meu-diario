@@ -59,8 +59,8 @@ ok(cloudSrc.indexOf('await aplicarCaixaEntrada();') > 0, 'roda no login');
 
 console.log('\n--- treino: mesma régua da refeição ---');
 ok(/depositoTreino\(\)/.test(rules), 'existe uma forma própria pra treino');
-ok(/allow create: if ehAgente\(\) && \(depositoRefeicao\(\) \|\| depositoTreino\(\)\)/.test(rules),
-  'os dois formatos passam pelo mesmo ehAgente()');
+ok(/allow create: if ehAgente\(\) && \(depositoRefeicao\(\) \|\| depositoTreino\(\) \|\| depositoAtividade\(\)\)/.test(rules),
+  'os três formatos passam pelo mesmo ehAgente()');
 ok(/hasOnly\(\['uid', 'tipo', 'date', 'exercicios', 'duracaoMin', 'fcMedia', 'fcMax', 'notas', 'criadoEm', 'origem'\]\)/.test(rules),
   'treino: campos fixos, sem campo livre');
 ok(/exercicios\.size\(\) <= 30/.test(rules), 'limite de exercícios por depósito');
@@ -78,6 +78,30 @@ ok(/desfazerKey: 'treino'/.test(fn),
 ok(/n\.desfazerKey \|\| 'alimentacao'/.test(maisSrc),
   'o desfazer usa essa chave, com alimentacao como padrão pros avisos antigos');
 ok(/CONFIRA as cargas/.test(fn), 'o aviso do sino diz pra conferir as cargas');
+
+console.log('\n--- corrida e cardio também entram, cada um na sua lista ---');
+ok(/depositoAtividade\(\)/.test(rules), 'as regras têm forma própria pra corrida e cardio');
+ok(/tipo == 'corrida' \|\| request\.resource\.data\.tipo == 'cardio'/.test(rules),
+  'e aceitam só esses dois tipos nessa forma');
+ok(/modalidade in \[/.test(rules),
+  'modalidade é validada contra a lista fechada (string livre criaria registro que a tela não exibe)');
+ok(/'corridas' : 'cardio'/.test(fn), 'o app escolhe a lista pelo tipo do depósito');
+ok(/doDia\.some\(c => \(c\.modalidade \|\| ''\) === \(d\.modalidade \|\| ''\)\)/.test(fn),
+  'cardio deduplica por data E modalidade (pedalar e correr no mesmo dia é rotina)');
+ok(/desfazerKey: lista/.test(fn), 'e o desfazer aponta pra lista certa');
+
+const st = require('../js/strava-treino.js');
+ok(st.destinoDe('Run').lista === 'corridas', 'Run vai pra corridas');
+ok(st.destinoDe('Ride').lista === 'cardio' && st.destinoDe('Ride').modalidade === 'Bicicleta (rua)',
+  'Ride vira cardio de bicicleta de rua');
+ok(st.destinoDe('VirtualRide').modalidade === 'Bicicleta ergométrica', 'VirtualRide é ergométrica');
+ok(st.destinoDe('WeightTraining').lista === 'treino', 'WeightTraining continua em treino');
+ok(st.destinoDe('Swim').lista === 'cardio' && st.destinoDe('Swim').modalidade === 'Outro',
+  'esporte sem destino vira cardio Outro em vez de sumir');
+const MOD = ['Bicicleta ergométrica', 'Bicicleta (rua)', 'Elíptico', 'Esteira (caminhada)',
+  'Escada / simulador', 'Remo', 'Outro'];
+ok(Object.values(st.DESTINOS).every(d => !d.modalidade || MOD.includes(d.modalidade)),
+  'toda modalidade do mapa existe no seletor do app');
 
 
 console.log('\n--- checagem ao voltar do segundo plano ---');
