@@ -31,7 +31,8 @@ ok(!/allow read[^:]*:[^;]*ehAgente/.test(blocoCaixa), 'o agente NÃO tem leitura
 ok(/allow read, delete: if request\.auth != null && request\.auth\.uid == resource\.data\.uid/.test(blocoCaixa),
   'só o dono lê e apaga a própria caixa');
 ok(/allow update: if false/.test(blocoCaixa), 'depósito não pode ser editado');
-ok(/hasOnly\(\['uid', 'date', 'mealType', 'itens', 'criadoEm', 'origem'\]\)/.test(blocoCaixa), 'campos fixos');
+ok(/hasOnly\(\['uid', 'date', 'mealType', 'itens', 'criadoEm', 'origem', 'tipo'\]\)/.test(rules),
+  'refeição: campos fixos');
 ok(/itens\.size\(\) <= 40/.test(blocoCaixa), 'limite de itens por depósito');
 ok(/itens\.size\(\) > 0/.test(blocoCaixa), 'depósito vazio é recusado');
 
@@ -56,6 +57,29 @@ ok(/desfazer: ids/.test(fn), 'a notificação carrega os ids pro desfazer');
 ok(/Storage\.add\('notificacoes'/.test(fn), 'todo lançamento vira aviso no sino');
 ok(cloudSrc.indexOf('await aplicarCaixaEntrada();') > 0, 'roda no login');
 
+console.log('\n--- treino: mesma régua da refeição ---');
+ok(/depositoTreino\(\)/.test(rules), 'existe uma forma própria pra treino');
+ok(/allow create: if ehAgente\(\) && \(depositoRefeicao\(\) \|\| depositoTreino\(\)\)/.test(rules),
+  'os dois formatos passam pelo mesmo ehAgente()');
+ok(/hasOnly\(\['uid', 'tipo', 'date', 'exercicios', 'duracaoMin', 'fcMedia', 'fcMax', 'notas', 'criadoEm', 'origem'\]\)/.test(rules),
+  'treino: campos fixos, sem campo livre');
+ok(/exercicios\.size\(\) <= 30/.test(rules), 'limite de exercícios por depósito');
+ok(/notas\.size\(\) <= 500/.test(rules), 'o único texto livre do agente tem teto de tamanho');
+ok(!/allow read[^:]*:[^;]*ehAgente/.test(blocoCaixa), 'nem com treino o agente ganhou leitura');
+
+console.log('\n--- a deduplicação é do lado do app, e tem que ser ---');
+ok(/Storage\.getByDate\('treino', d\.date\)/.test(fn),
+  'o app descarta treino em data que já tem registro');
+ok(/o agente não lê o[\s\S]{0,20}diário/.test(fn),
+  'e o código explica por quê: o agente não enxerga o que já está lançado');
+ok(/tipo === 'treino'/.test(fn), 'o depósito de treino é tratado à parte do de refeição');
+ok(/desfazerKey: 'treino'/.test(fn),
+  'a notificação diz de qual lista desfazer (senão apagaria o aviso e deixaria o treino)');
+ok(/n\.desfazerKey \|\| 'alimentacao'/.test(maisSrc),
+  'o desfazer usa essa chave, com alimentacao como padrão pros avisos antigos');
+ok(/CONFIRA as cargas/.test(fn), 'o aviso do sino diz pra conferir as cargas');
+
+
 console.log('\n--- checagem ao voltar do segundo plano ---');
 const volta = cloudSrc.slice(cloudSrc.indexOf('function checarCaixaAoVoltar()'), cloudSrc.indexOf('async function aplicarCaixaEntrada()'));
 ok(volta.length > 0, 'achou checarCaixaAoVoltar');
@@ -72,7 +96,8 @@ ok(/ultimaChecagemCaixa = Date\.now\(\);/.test(cloudSrc.slice(cloudSrc.indexOf('
 console.log('\n--- desfazer apaga por id, nunca por data ---');
 const undo = maisSrc.slice(maisSrc.indexOf("querySelectorAll('[data-desfazer]')"), maisSrc.indexOf("querySelectorAll('[data-ir]')"));
 ok(undo.length > 0, 'achou o handler do desfazer');
-ok(/n\.desfazer\.forEach\(id => Storage\.remove\('alimentacao', id\)\)/.test(undo), 'apaga exatamente os ids guardados');
+ok(/n\.desfazer\.forEach\(id => Storage\.remove\(alvo, id\)\)/.test(undo), 'apaga exatamente os ids guardados');
+ok(/const alvo = n\.desfazerKey \|\| 'alimentacao'/.test(undo), 'na lista que a notificação indica');
 ok(!/getByDate|mealType/.test(undo), 'não apaga por data nem por refeição');
 ok(/window\.confirm/.test(undo), 'pede confirmação antes de apagar');
 ok(/refeicaoRecebida: '📥'/.test(maisSrc), 'tem ícone próprio no sino');

@@ -317,7 +317,10 @@ Coxa: 58 cm
         const n = Storage.getAll('notificacoes').find(x => x.id === b.dataset.desfazer);
         if (!n || !Array.isArray(n.desfazer)) return;
         if (!window.confirm(`Apagar do diário ${n.desfazer.length} ${n.desfazer.length === 1 ? 'registro' : 'registros'} deste lançamento?`)) return;
-        n.desfazer.forEach(id => Storage.remove('alimentacao', id));
+        // 'alimentacao' é o padrão porque avisos criados antes do treino entrar na caixa
+        // de entrada não têm desfazerKey, e todos eles eram de refeição.
+        const alvo = n.desfazerKey || 'alimentacao';
+        n.desfazer.forEach(id => Storage.remove(alvo, id));
         Storage.remove('notificacoes', n.id);
         api.render();
       });

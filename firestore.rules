@@ -118,16 +118,37 @@ service cloud.firestore {
       allow read, delete: if request.auth != null && request.auth.uid == resource.data.uid;
       // Depósito: campos fixos e tamanho limitado, pra uma credencial vazada não conseguir
       // usar a coleção como armazenamento livre nem entupir o diário de uma vez.
-      allow create: if ehAgente()
-        && request.resource.data.keys().hasOnly(['uid', 'date', 'mealType', 'itens', 'criadoEm', 'origem'])
+      //
+      // Dois formatos, e cada um só aceita as chaves do seu: refeição (o original) e treino
+      // (vindo do Strava). 'tipo' ausente significa refeição, pra não quebrar depósito antigo
+      // que esteja na fila no momento em que estas regras subirem.
+      allow create: if ehAgente() && (depositoRefeicao() || depositoTreino());
+      // Depósito não se edita: o que foi escrito é o que o dono vai ver.
+      allow update: if false;
+    }
+
+    function depositoRefeicao() {
+      return request.resource.data.keys().hasOnly(['uid', 'date', 'mealType', 'itens', 'criadoEm', 'origem', 'tipo'])
+        && (!('tipo' in request.resource.data) || request.resource.data.tipo == 'alimentacao')
         && request.resource.data.uid is string
         && request.resource.data.date is string
         && request.resource.data.mealType is string
         && request.resource.data.itens is list
         && request.resource.data.itens.size() > 0
         && request.resource.data.itens.size() <= 40;
-      // Depósito não se edita: o que foi escrito é o que o dono vai ver.
-      allow update: if false;
+    }
+
+    // Treino: mesma régua da refeição. Sem campo livre, sem lista gigante, e o 'notas' tem
+    // teto de tamanho porque é o único texto que o agente escreve no diário.
+    function depositoTreino() {
+      return request.resource.data.keys().hasOnly(['uid', 'tipo', 'date', 'exercicios', 'duracaoMin', 'fcMedia', 'fcMax', 'notas', 'criadoEm', 'origem'])
+        && request.resource.data.tipo == 'treino'
+        && request.resource.data.uid is string
+        && request.resource.data.date is string
+        && request.resource.data.exercicios is list
+        && request.resource.data.exercicios.size() <= 30
+        && request.resource.data.notas is string
+        && request.resource.data.notas.size() <= 500;
     }
 
     match /sharedFoods/{doc}     { allow read, write: if request.auth != null; }
