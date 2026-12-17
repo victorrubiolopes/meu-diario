@@ -49,6 +49,8 @@ ok(S.expandirSerieSomada({ reps: 20 }, 20).length === 1, 'série normal não é 
 ok(S.expandirSerieSomada({ reps: 15 }, 15).length === 1, 'nem quando reps == típico');
 
 console.log('\n--- 01/12: costas, onde dois exercícios dividem o mesmo peso ---');
+// Este caso FALHOU no teste cego de 12/12 ("extremos certos, meio ambíguo") e passou a sair
+// inteiro quando a contagem de séries entrou na segmentação.
 const costas = [
   g('Unknown', 50, 10), g('Unknown', 40, 8),
   g('Unknown', 10, 10), g('Unknown', 10, 10), g('Unknown', 10, 10), g('Barbell Deadlift', 10, 15),
@@ -58,10 +60,65 @@ const costas = [
 const planoCostas = ['Barra Fixa Gráviton (Pegada Neutra)', 'Crucifixo Inverso com Halteres',
   'Remada Curvada com Halteres (Pegada Neutra)', 'Desenvolvimento Arnold Sentado', 'Rosca Direta Barra W'];
 const rCostas = S.montar(costas, planoCostas);
-ok(rCostas.exercicios.length < planoCostas.length,
-  `o relógio gravou menos blocos (${rCostas.exercicios.length}) que os ${planoCostas.length} do plano`);
-ok(rCostas.avisos.some(a => /mesma carga/.test(a)),
-  'AVISA que dois exercícios provavelmente dividiram a carga, em vez de chutar');
+ok(rCostas.exercicios.length === 5, `os 5 exercícios do plano (veio ${rCostas.exercicios.length})`);
+ok(rCostas.exercicios.every((e, k) => e.name === planoCostas[k]), 'todos na ordem certa');
+
+console.log('\n--- o nome do relógio só vale se for plausível para o dia ---');
+// O relógio classifica pelo padrão de movimento, não pelo aparelho: chama de "Barbell
+// Deadlift" a remada curvada com halteres e de "Bench Press" o Arnold. Traduzido ao pé da
+// letra isso punha levantamento terra e supino num treino de costas.
+ok(rCostas.exercicios[2].name === 'Remada Curvada com Halteres (Pegada Neutra)',
+  '"Barbell Deadlift" num dia de costas não vira levantamento terra');
+ok(rCostas.exercicios[3].name === 'Desenvolvimento Arnold Sentado',
+  '"Bench Press" num dia de costas não vira supino');
+ok(rCostas.avisos.filter(a => /não está no plano do dia/.test(a)).length === 2,
+  'e as duas discordâncias viram aviso, em vez de sumirem');
+
+console.log('\n--- quando o relógio ACERTA, o nome dele ganha da ordem do plano ---');
+// 13/12: o relógio nomeou os cinco corretamente. Testado com o plano trocado de propósito,
+// pra garantir que o resultado vem do nome e não da posição.
+const peitoNomeado = [
+  g('Incline Barbell Bench Press', 50, 10), g('Incline Barbell Bench Press', 50, 8), g('Incline Barbell Bench Press', 50, 10),
+  g('Dumbbell Fly', 18, 15), g('Dumbbell Fly', 18, 15), g('Dumbbell Fly', 18, 15),
+  g('Dumbbell Pullover', 20, 15), g('Dumbbell Pullover', 20, 15), g('Dumbbell Pullover', 20, 15),
+  g('Skull Crusher', 22, 12), g('Skull Crusher', 22, 15), g('Skull Crusher', 22, 15),
+  g('Crunch', 20, 12), g('Crunch', 20, 12), g('Crunch', 20, 12),
+];
+const rNomeado = S.montar(peitoNomeado, planoPeito);
+ok(rNomeado.exercicios.length === 5, '5 exercícios');
+ok(rNomeado.exercicios.every((e, k) => e.name === planoPeito[k]), 'os cinco traduzidos certo');
+// Com o plano EMBARALHADO: os nomes continuam plausíveis para o dia, mas em outra ordem.
+// Se o resultado viesse da posição, sairia na ordem embaralhada.
+const embaralhado = [planoPeito[4], planoPeito[3], planoPeito[0], planoPeito[1], planoPeito[2]];
+const rEmbaralhado = S.montar(peitoNomeado, embaralhado);
+ok(rEmbaralhado.exercicios.every((e, k) => e.name === planoPeito[k]),
+  'com o plano embaralhado, o resultado ainda sai na ordem real — veio do nome, não da posição');
+
+console.log('\n--- 17/12: peso 0kg e dois exercícios de 16kg no mesmo treino ---');
+// Peso 0 é peso corporal, não carga de zero quilo. Tratado como número, cada série virava um
+// exercício e elas consumiam os primeiros nomes do plano, embaralhando tudo a partir dali.
+const hoje = [
+  g('Unknown', 0, 40), g('Unknown', 0, 8), g('Unknown', 0, 8), g('Unknown', 0, 8),
+  g('Unknown', 10, 12), g('Unknown', 10, 12), g('Unknown', 10, 12),
+  g('Unknown', 16, 10), g('Unknown', 16, 12), g('Unknown', 16, 12),
+  g('Dumbbell Fly', 16, 10), g('Dumbbell Fly', 16, 10), g('Dumbbell Fly', 16, 8),
+  g('Unknown', 22, 10), g('Curl', 22, 10), g('Curl', 22, 8),
+];
+const rHoje = S.montar(hoje, planoCostas);
+ok(rHoje.exercicios.length === 5, `5 exercícios (veio ${rHoje.exercicios.length})`);
+ok(rHoje.exercicios[0].weight === '', 'barra fixa entra sem carga, não com "0"');
+ok(rHoje.exercicios[0].sets === '3', 'e com as 3 séries juntas, não 3 exercícios de 1');
+ok(rHoje.exercicios[2].weight === '16' && rHoje.exercicios[3].weight === '16',
+  'os dois exercícios de 16kg ficam separados');
+ok(rHoje.exercicios[2].sets === '3' && rHoje.exercicios[3].sets === '3', 'com 3 séries cada');
+
+console.log('\n--- o que separa 15→20kg de 16→22kg ---');
+// Quatro pontos percentuais entre casos opostos: +33% é o mesmo exercício e +37,5% é troca.
+// Nenhum limiar resolve; o que resolve é o bloco já ter as 3 séries do plano.
+const subindo = S.montar([g('Unknown', 15, 15), g('Unknown', 20, 15), g('Unknown', 20, 17)], ['X']);
+ok(subindo.exercicios.length === 1, '15→20→20kg é um exercício só (bloco não tinha 3 séries)');
+const trocando = S.montar([g('Unknown', 16, 10), g('Unknown', 16, 10), g('Unknown', 16, 10), g('Unknown', 22, 10)], ['X', 'Y']);
+ok(trocando.exercicios.length === 2, '16x3 depois 22kg são dois (o bloco já estava completo)');
 
 console.log('\n--- nada aqui usa horário de série ---');
 const src = require('fs').readFileSync(require('path').join(__dirname, '../js/strava-treino.js'), 'utf8');
