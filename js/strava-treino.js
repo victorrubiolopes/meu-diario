@@ -21,7 +21,26 @@
   const APELIDOS = {
     'pull up': 'Abdominal Supra com Carga',
     'sit up': 'Abdominal Remador',
+    'crunch': 'Abdominal Supra com Carga',
     'squat': 'Agachamento Hack',
+    // O relógio às vezes ACERTA o exercício e dá o nome em inglês — no treino de 13/12 ele
+    // nomeou os cinco corretamente. Quando isso acontece o nome vale mais que a ordem do
+    // plano, porque sobrevive a ele pular ou trocar um exercício.
+    'incline barbell bench press': 'Banco Supino Inclinado',
+    'barbell bench press': 'Banco Supino Inclinado',
+    'bench press': 'Banco Supino Inclinado',
+    'dumbbell fly': 'Crucifixo Inclinado com Halteres',
+    'dumbbell pullover': 'Pullover com Halteres',
+    'skull crusher': 'Tríceps Testa Barra Reta',
+    'curl': 'Rosca Direta Barra W',
+    'row': 'Remada Curvada com Halteres (Pegada Neutra)',
+    'leg press': 'Leg Press 45',
+    'leg curl': 'Mesa Flexora',
+    'leg extension': 'Cadeira Extensora',
+    'calf raise': 'Panturrilha no Leg Press',
+    'lateral raise': 'Elevação Lateral',
+    'barbell deadlift': 'Levantamento Terra',
+    'deadlift': 'Levantamento Terra',
   };
 
   // Exercício âncora -> plano. O dia se identifica pelo que só ele tem.
@@ -38,16 +57,33 @@
     return m ? Number(m[0].replace(',', '.')) : null;
   }
 
+  // 0 kg é AUSÊNCIA de carga, não carga de zero quilo: é o que o relógio grava em exercício
+  // de peso corporal e em alongamento. Tratar como número quebrava tudo — a variação
+  // relativa não existe com referência zero, então cada série virava um exercício, e elas
+  // consumiam os primeiros nomes do plano, embaralhando o treino inteiro a partir dali.
+  function carga(v) {
+    const n = numero(v);
+    return n === 0 ? null : n;
+  }
+
   // Agrupa séries num bloco = um exercício. Agrupar por peso IGUAL não serve: dentro de um
   // mesmo exercício ele sobe a carga (supino de 40, 40, 50). O que marca a troca de exercício
   // é um SALTO GRANDE de peso — no treino de peito de 22/11 as transições reais foram
   // 50→18, 18→8, 8→15 e 20→10, todas acima de 40%, enquanto as variações dentro do mesmo
   // exercício ficaram em 0% e 25%. Daí o limiar.
+  // Nenhum limiar de peso sozinho resolve, e os dois casos reais mostram por quê:
+  //   22/11, tríceps:  15 → 20kg (+33%) é o MESMO exercício
+  //   17/12, costas:   16 → 22kg (+37,5%) é TROCA de exercício
+  // Quatro pontos percentuais separando casos opostos — ajustar o limiar só troca qual dos
+  // dois quebra. O sinal que faltava é outro: o plano dele é SEMPRE 3 séries por exercício.
+  // Então o limiar fica folgado (40%, que o maior salto interno conhecido, 40→50kg, não
+  // alcança) e a contagem de séries resolve o resto.
   const SALTO = 0.40;
+  const SERIES_POR_EXERCICIO = 3;
   function blocos(sets) {
     const out = [];
     (sets || []).forEach(s => {
-      const peso = numero(s.weight && s.weight.value !== undefined ? s.weight.value : s.weight);
+      const peso = carga(s.weight && s.weight.value !== undefined ? s.weight.value : s.weight);
       const reps = numero(s.reps && s.reps.value !== undefined ? s.reps.value : s.reps);
       const nome = String(s.exercise_name || s.name || '').trim();
       const conhecido = nome && nome.toLowerCase() !== 'unknown' ? nome : null;
@@ -55,11 +91,25 @@
       let mesmo = false;
       if (ultimo) {
         const ref = ultimo.peso;
-        if (ref == null && peso == null) mesmo = true;
+        // Sem carga nos dois lados: só junta se as repetições forem parecidas. Senão o
+        // alongamento de 40 reps grudaria na barra fixa de 8.
+        if (ref == null && peso == null) {
+          const refReps = ultimo.series[ultimo.series.length - 1].reps;
+          mesmo = !refReps || !reps || Math.abs(reps - refReps) / Math.max(reps, refReps) < 0.5;
+        }
         else if (ref != null && peso != null && ref > 0) mesmo = Math.abs(peso - ref) / ref < SALTO;
         // Nome conhecido e diferente do anterior quebra o bloco mesmo sem salto de peso:
         // o relógio errar o nome é comum, inventar um nome novo no meio de um exercício não.
         if (mesmo && conhecido && ultimo.nomes.length && !ultimo.nomes.includes(conhecido)) mesmo = false;
+        // Bloco já completo e alguma coisa mudou (carga ou nome) = exercício novo. É isto
+        // que separa 16→22kg de 15→20kg: no primeiro o bloco já tinha as 3 séries, no
+        // segundo ainda estava na primeira.
+        if (mesmo && ultimo.series.length >= SERIES_POR_EXERCICIO) {
+          const mudouPeso = ref != null && peso != null && ref !== peso;
+          const mudouNome = conhecido && ultimo.nomes.length && !ultimo.nomes.includes(conhecido);
+          const nomeNovo = conhecido && !ultimo.nomes.length;
+          if (mudouPeso || mudouNome || nomeNovo) mesmo = false;
+        }
       }
       if (mesmo) {
         ultimo.series.push({ reps, nome });
@@ -127,11 +177,21 @@
     const plano = Array.isArray(planoExercicios) ? planoExercicios.slice() : [];
     const exercicios = bs.map((b, i) => {
       let nome = b.sugestao || null;
+      let ambiguo = false;
       if (!nome && b.nomes.length) {
         const apelido = APELIDOS[norm(b.nomes[0])];
-        if (apelido) nome = apelido;
+        // O NOME DO RELÓGIO SÓ VALE SE FOR PLAUSÍVEL PARA O DIA. Ele classifica pelo padrão
+        // de movimento e não pelo aparelho, então chama de "Barbell Deadlift" a remada
+        // curvada com halteres e de "Bench Press" o desenvolvimento Arnold. Traduzido ao pé
+        // da letra, isso punha levantamento terra e supino num treino de costas.
+        // Quando o nome traduzido não está no plano daquele dia, o plano manda — e fica o
+        // aviso, porque a discordância é informação, não ruído.
+        if (apelido && (!plano.length || plano.includes(apelido))) {
+          nome = apelido;
+        } else if (apelido && plano[i]) {
+          avisos.push(`O relógio chamou o bloco de ${b.peso == null ? 'peso corporal' : b.peso + 'kg'} de "${apelido}", que não está no plano do dia — usei "${plano[i]}", da ordem do plano.`);
+        }
       }
-      let ambiguo = false;
       if (!nome) {
         if (plano[i]) { nome = plano[i]; }
         else { nome = b.nomes[0] || 'Exercício não identificado'; ambiguo = true; }
