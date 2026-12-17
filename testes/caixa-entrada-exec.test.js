@@ -134,7 +134,37 @@ function rodar(docs, diarioInicial) {
     [{ uid: 'u1', tipo: 'cardio', date: '2026-12-15', modalidade: 'Bicicleta (rua)', timeMin: 37, notas: '' }],
     { cardio: [{ id: 'c1', date: '2026-12-15', modalidade: 'Bicicleta (rua)', timeMin: 37 }] }
   );
-  ok(r.Storage.getAll('cardio').length === 1, 'mas a MESMA modalidade na mesma data é descartada');
+  ok(r.Storage.getAll('cardio').length === 1, 'mas a MESMA modalidade com a MESMA duração é descartada');
+
+  console.log('\n--- ida e volta de bike no mesmo dia: duas atividades, não duplicata ---');
+  // Caso real de 15/12/2026: 14,75km em 37min de manhã e 14,93km em 38min à tarde. Data,
+  // modalidade, duração e distância são todas quase iguais — só o id do Strava separa.
+  r = await rodar([
+    { uid: 'u1', tipo: 'cardio', date: '2026-12-15', modalidade: 'Bicicleta (rua)', timeMin: 37, distanceKm: 14.75, stravaId: '21352125799', notas: '' },
+    { uid: 'u1', tipo: 'cardio', date: '2026-12-15', modalidade: 'Bicicleta (rua)', timeMin: 38, distanceKm: 14.93, stravaId: '21359199218', notas: '' },
+  ]);
+  ok(r.Storage.getAll('cardio').length === 2, 'as duas pedaladas entram');
+  ok(r.Storage.getAll('cardio').every(c => c.stravaId), 'e cada uma guarda seu id do Strava');
+
+  console.log('\n--- a mesma atividade depositada de novo é descartada ---');
+  r = await rodar(
+    [{ uid: 'u1', tipo: 'cardio', date: '2026-12-15', modalidade: 'Bicicleta (rua)', timeMin: 37, stravaId: '21352125799', notas: '' }],
+    { cardio: [{ id: 'c1', date: '2026-12-15', modalidade: 'Bicicleta (rua)', timeMin: 37, stravaId: '21352125799' }] }
+  );
+  ok(r.Storage.getAll('cardio').length === 1, 'mesmo id = mesma atividade, descartada');
+
+  r = await rodar(
+    [{ uid: 'u1', tipo: 'cardio', date: '2026-12-20', modalidade: 'Bicicleta (rua)', timeMin: 37, stravaId: '999', notas: '' }],
+    { cardio: [{ id: 'c1', date: '2026-12-15', modalidade: 'Bicicleta (rua)', timeMin: 37, stravaId: '21352125799' }] }
+  );
+  ok(r.Storage.getAll('cardio').length === 2, 'id diferente entra, mesmo com modalidade igual');
+
+  console.log('\n--- sem id do Strava, volta a deduplicar por data e modalidade ---');
+  r = await rodar(
+    [{ uid: 'u1', tipo: 'cardio', date: '2026-12-15', modalidade: 'Bicicleta (rua)', timeMin: 37, notas: '' }],
+    { cardio: [{ id: 'c1', date: '2026-12-15', modalidade: 'Bicicleta (rua)', timeMin: 37 }] }
+  );
+  ok(r.Storage.getAll('cardio').length === 1, 'depósito sem id não duplica o que já existe na data');
 
   console.log('\n--- refeição continua funcionando como antes ---');
   r = await rodar([{

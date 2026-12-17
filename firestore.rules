@@ -166,7 +166,7 @@ service cloud.firestore {
     // 'modalidade' é validada contra as sete do seletor do app — string livre aqui criaria
     // um registro que a tela de Cardio não sabe exibir de volta.
     function depositoAtividade() {
-      return request.resource.data.keys().hasOnly(['uid', 'tipo', 'date', 'modalidade', 'distanceKm', 'timeMin', 'fcMedia', 'fcMax', 'notas', 'criadoEm', 'origem'])
+      return request.resource.data.keys().hasOnly(['uid', 'tipo', 'date', 'modalidade', 'distanceKm', 'timeMin', 'fcMedia', 'fcMax', 'notas', 'criadoEm', 'origem', 'stravaId'])
         && (request.resource.data.tipo == 'corrida' || request.resource.data.tipo == 'cardio')
         && request.resource.data.uid is string
         && request.resource.data.date is string

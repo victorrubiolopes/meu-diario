@@ -488,9 +488,19 @@ const Cloud = (() => {
           // pedalar de manhã e correr à tarde no mesmo dia é rotina, não exceção.
           const lista = d.tipo === 'corrida' ? 'corridas' : 'cardio';
           const doDia = Storage.getByDate(lista, d.date);
-          const jaTem = lista === 'corridas'
-            ? doDia.length > 0
-            : doDia.some(c => (c.modalidade || '') === (d.modalidade || ''));
+          // DEDUPLICAÇÃO PELO ID DA ATIVIDADE NO STRAVA, e não por data e modalidade.
+          // Tentei por data+modalidade e por duração, e nenhum dos dois serve: o Victor vai
+          // e volta de bike no mesmo dia, duas pedaladas de ~37 e ~38 minutos e ~14,8 km
+          // cada. Data, modalidade, duração e distância são todas quase iguais — o que
+          // separa as duas é serem atividades diferentes, e só o id diz isso.
+          //
+          // Consequência assumida: se ele lançou a atividade À MÃO, o depósito entra do
+          // mesmo jeito e fica duplicado, porque o registro manual não tem id do Strava pra
+          // comparar. É o lado certo pra errar — duplicata aparece no sino com botão de
+          // desfazer, atividade engolida não aparece em lugar nenhum.
+          const jaTem = d.stravaId
+            ? Storage.getAll(lista).some(c => c.stravaId && String(c.stravaId) === String(d.stravaId))
+            : doDia.some(c => (lista === 'corridas' || (c.modalidade || '') === (d.modalidade || '')));
           if (!jaTem) {
             const salvo = Storage.add(lista, {
               date: d.date,
@@ -500,6 +510,7 @@ const Cloud = (() => {
               fcMedia: d.fcMedia || null,
               fcMax: d.fcMax || null,
               order: Date.now(),
+              ...(d.stravaId ? { stravaId: String(d.stravaId) } : {}),
               ...(lista === 'cardio' ? { modalidade: d.modalidade || 'Outro' } : {}),
             });
             const oque = lista === 'corridas' ? 'Corrida' : (d.modalidade || 'Cardio');
