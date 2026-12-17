@@ -40,7 +40,13 @@ ok(/itens\.size\(\) > 0/.test(blocoCaixa), 'depósito vazio é recusado');
 const blocoUsers = rules.slice(rules.indexOf('match /users/{userId}'), rules.indexOf('match /profiles/'));
 ok(/allow write: if request\.auth != null && request\.auth\.uid == userId/.test(blocoUsers),
   'users/{uid} continua gravável SÓ pelo dono (o agente não alcança o diário)');
-ok(!/ehAgente/.test(blocoUsers), 'o agente não aparece nas regras do diário');
+// A partir de 17/12/2026 o agente LÊ o diário, a pedido do Victor, pra tirar relatório
+// sem backup exportado à mão. O que não pode afrouxar é a escrita: ele continua
+// entrando só pela caixa de entrada, que tem campos fixos e limite de tamanho.
+ok(/allow read:[^;]*ehAgente\(\)/.test(blocoUsers), 'o agente lê o diário (decisão de 17/12)');
+ok(/allow write: if request\.auth != null && request\.auth\.uid == userId/.test(blocoUsers),
+  'mas a ESCRITA continua só do dono — o agente nunca grava direto no diário');
+ok(!/allow write:[^;]*ehAgente/.test(blocoUsers), 'ehAgente não aparece em nenhuma escrita');
 
 console.log('\n--- o UID do agente vem em branco de propósito ---');
 ok(/COLE_AQUI_O_UID_DA_CONTA_DO_AGENTE/.test(rules), 'placeholder do UID presente');
