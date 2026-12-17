@@ -67,6 +67,7 @@ function args() {
     else if (a[i] === '--tipo') o.tipo = a[++i];
     else if (a[i] === '--modalidade') o.modalidade = a[++i];
     else if (a[i] === '--km') o.km = Number(a[++i]);
+    else if (a[i] === '--strava-id') o.stravaId = a[++i];
   }
   return o;
 }
@@ -182,6 +183,9 @@ async function depositar(idToken, doc) {
       fcMedia: o.fcMedia || null,
       fcMax: o.fcMax || null,
       notas, criadoEm: Date.now(), origem: 'strava',
+      // Sem isto, ida e volta de bike no mesmo dia viram uma atividade só: é o id que
+      // separa duas pedaladas de duração e distância quase idênticas.
+      ...(o.stravaId ? { stravaId: String(o.stravaId) } : {}),
     };
     resumo = () => {
       const oque = tipo === 'corrida' ? 'Corrida' : o.modalidade;

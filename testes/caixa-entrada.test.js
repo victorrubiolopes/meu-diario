@@ -92,8 +92,14 @@ ok(/tipo == 'corrida' \|\| request\.resource\.data\.tipo == 'cardio'/.test(rules
 ok(/modalidade in \[/.test(rules),
   'modalidade é validada contra a lista fechada (string livre criaria registro que a tela não exibe)');
 ok(/'corridas' : 'cardio'/.test(fn), 'o app escolhe a lista pelo tipo do depósito');
-ok(/doDia\.some\(c => \(c\.modalidade \|\| ''\) === \(d\.modalidade \|\| ''\)\)/.test(fn),
-  'cardio deduplica por data E modalidade (pedalar e correr no mesmo dia é rotina)');
+// Deduplicar atividade por data e modalidade não servia: ir e voltar de bike no mesmo dia
+// dá duas pedaladas de duração e distância quase idênticas, e a segunda era engolida.
+ok(/c\.stravaId && String\(c\.stravaId\) === String\(d\.stravaId\)/.test(fn),
+  'atividade deduplica pelo id do Strava, que é o único campo que separa ida de volta');
+ok(/d\.stravaId\s*\?/.test(fn),
+  'e cai na comparação por data e modalidade quando o depósito não tem id');
+ok(/duplicata aparece no sino/.test(fn),
+  'o código registra de que lado escolheu errar: duplicar é melhor que engolir');
 ok(/desfazerKey: lista/.test(fn), 'e o desfazer aponta pra lista certa');
 
 const st = require('../js/strava-treino.js');
