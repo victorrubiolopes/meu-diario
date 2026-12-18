@@ -926,6 +926,15 @@ const ALIMENTOS_PADRAO = [
   // óleo. Dá 175 kcal/100g contra 140 da omelete simples — o queijo e o óleo respondem pelo
   // acréscimo, e os legumes puxam um pouco para baixo.
   { name: 'Omelete com queijo e legumes', categoria: 'proteina', portionLabel: '100g', portionGrams: 100, kcal: 175.5, carbs: 1.8, sugars: 1.5, protein: 11, fat: 13.7, satFat: 4.3, transFat: 0, fiber: 0.3, sodium: 165 },
+  // Sopa caseira de frango com batata e cenoura, uma tigela de prato fundo. Composição da
+  // tigela de 400g: 60g de peito de frango cozido, 80g de batata cozida, 40g de cenoura
+  // cozida, 5g de óleo do refogado e ~215g de caldo. O caldo é a maior parte da massa e não
+  // tem caloria — é por isso que a tigela inteira sai por 197 kcal, menos que um pão e meio.
+  //
+  // SEM O SAL, de propósito. Sopa é bem salgada e o tempero varia demais entre quem cozinha;
+  // lançar o sal como item separado (como nas marmitas) mostra o sódio sem travar um chute
+  // dentro do alimento. Atwater fecha em +1,5%.
+  { name: 'Sopa de frango com batata e cenoura', categoria: 'proteina', portionLabel: '1 tigela (400ml)', portionGrams: 400, kcal: 197, carbs: 12, sugars: 2.2, protein: 20.2, fat: 7.2, satFat: 1.3, transFat: 0, fiber: 2.2, sodium: 37 },
   // Chocolate Trento ao leite, o clássico. Valor de REFERÊNCIA para wafer coberto de
   // chocolate ao leite (~530 kcal/100g), não de rótulo em mãos — um rótulo fotografado
   // substitui. A biblioteca já tinha o Trento Dark (472 kcal/100g, esse de rótulo); o ao
