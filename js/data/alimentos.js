@@ -104,7 +104,16 @@ const ALIMENTOS_PADRAO = [
   { name: 'Farinha de mandioca crua', categoria: 'carboidrato', portionLabel: '1 colher sopa (15g)', portionGrams: 15, kcal: 54, carbs: 13.2, sugars: 0, protein: 0.2, fat: 0, satFat: 0, transFat: 0, fiber: 1, sodium: 7 },
   { name: 'Farinha de mandioca torrada', categoria: 'carboidrato', portionLabel: '1 colher sopa (15g)', portionGrams: 15, kcal: 55, carbs: 13.4, sugars: 0, protein: 0.2, fat: 0, satFat: 0, transFat: 0, fiber: 1, sodium: 0 },
   { name: 'Abacate', categoria: 'outro', portionLabel: '100g', portionGrams: 100, kcal: 96, carbs: 6, sugars: 0.7, protein: 1.2, fat: 8.4, satFat: 1.6, transFat: 0, fiber: 6.3, sodium: 8 },
-  { name: 'Azeite de oliva', categoria: 'outro', portionLabel: '1 colher sopa (13g)', portionGrams: 13, kcal: 119, carbs: 0, sugars: 0, protein: 0, fat: 13.5, satFat: 1.9, transFat: 0, fiber: 0, sodium: 0 },
+  // CORRIGIDO em 18/12/2026: estava com 13,5g de gordura numa porção de 13g, o que é
+  // fisicamente impossível — azeite é ~100% gordura, então 13g de azeite têm 13g de
+  // gordura. Os valores antigos eram de uma colher de 13,5g com o peso da porção
+  // escrito como 13. Superestimava a gordura em 4%. Base: 884 kcal e 13,8g de
+  // saturada por 100g.
+  { name: 'Azeite de oliva', categoria: 'outro', portionLabel: '1 colher sopa (13g)', portionGrams: 13, kcal: 115, carbs: 0, sugars: 0, protein: 0, fat: 13, satFat: 1.8, transFat: 0, fiber: 0, sodium: 0 },
+  // Óleo de soja, o de cozinha mais comum no Brasil. Mesma caloria do azeite por grama
+  // (884/100g, ambos gordura pura); o que muda é o perfil — mais saturada e muito mais
+  // poli-insaturada, menos monoinsaturada. Pra contagem de caloria dá no mesmo.
+  { name: 'Óleo de soja', categoria: 'outro', portionLabel: '1 colher sopa (13g)', portionGrams: 13, kcal: 115, carbs: 0, sugars: 0, protein: 0, fat: 13, satFat: 2, transFat: 0, fiber: 0, sodium: 0 },
   { name: 'Amendoim torrado', categoria: 'outro', portionLabel: '1 punhado (30g)', portionGrams: 30, kcal: 170, carbs: 6, sugars: 1.3, protein: 7.7, fat: 14.5, satFat: 2, transFat: 0, fiber: 2.4, sodium: 5 },
   { name: 'Queijo minas frescal', categoria: 'outro', portionLabel: '1 fatia (30g)', portionGrams: 30, kcal: 87, carbs: 1, sugars: 1, protein: 5.4, fat: 6.6, satFat: 4.2, transFat: 0, fiber: 0, sodium: 130 },
   { name: 'Requeijão', categoria: 'outro', portionLabel: '1 colher sopa (20g)', portionGrams: 20, kcal: 55, carbs: 0.7, sugars: 0.7, protein: 1.8, fat: 5, satFat: 3.2, transFat: 0, fiber: 0, sodium: 90 },

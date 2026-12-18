@@ -39,7 +39,7 @@ const DIETA_GABI = {
   },
   // O que o PDF declara, pra comparar com o que o app calcula.
   pdfTotal: { kcal: 2425, protein: 172.1, carb: 283.8, fat: 65.7, fiber: 23.4, colesterol: 886.6, satFat: 14.2, sodio: 2042.3 },
-  appTotal: { kcal: 2342, protein: 172.1, carb: 291.0, fat: 56.6 },
+  appTotal: { kcal: 2335, protein: 172.1, carb: 291.0, fat: 55.7 },
   protocolo: { vet: 2400, dias: 14, inicio: null },
   observacoes: [
     'Este plano é a primeira etapa de um protocolo de 14 dias para MEDIR o gasto energético, não uma dieta de emagrecimento fechada.',
@@ -77,7 +77,7 @@ const DIETA_GABI = {
         // PDF: 1 unidade média (65g).
         { foodName: "Banana nanica", qty: 0.5417, kcal: 59.59, carbs: 15.49, sugars: 10.83, protein: 0.92, fat: 0.05, satFat: 0, transFat: 0, fiber: 1.25, sodium: 0.54 },
         // PDF: 1 colher de sopa rasa (8g).
-        { foodName: "Azeite de oliva", qty: 0.6154, kcal: 73.23, carbs: 0, sugars: 0, protein: 0, fat: 8.31, satFat: 1.17, transFat: 0, fiber: 0, sodium: 0 },
+        { foodName: "Azeite de oliva", qty: 0.6154, kcal: 70.77, carbs: 0, sugars: 0, protein: 0, fat: 8, satFat: 1.11, transFat: 0, fiber: 0, sodium: 0 },
       ],
     },
     {
@@ -103,7 +103,7 @@ const DIETA_GABI = {
         // PDF: suco de uva concentrado envasado, 1 copo médio (200ml). Substituição: suco de laranja 240ml.
         { foodName: "Suco de uva integral (envasado)", qty: 1, kcal: 120, carbs: 30, sugars: 28, protein: 0, fat: 0, satFat: 0, transFat: 0, fiber: 0.2, sodium: 2 },
         // PDF: 1 colher de sopa rasa (8g).
-        { foodName: "Azeite de oliva", qty: 0.6154, kcal: 73.23, carbs: 0, sugars: 0, protein: 0, fat: 8.31, satFat: 1.17, transFat: 0, fiber: 0, sodium: 0 },
+        { foodName: "Azeite de oliva", qty: 0.6154, kcal: 70.77, carbs: 0, sugars: 0, protein: 0, fat: 8, satFat: 1.11, transFat: 0, fiber: 0, sodium: 0 },
       ],
     },
     {
@@ -137,7 +137,7 @@ const DIETA_GABI = {
         // PDF: 2 ramos médios (120g).
         { foodName: "Brócolis cozido", qty: 1.2, kcal: 30, carbs: 5.28, sugars: 0, protein: 2.52, fat: 0.6, satFat: 0.12, transFat: 0, fiber: 4.08, sodium: 12 },
         // PDF: 1 colher de sopa rasa (8g).
-        { foodName: "Azeite de oliva", qty: 0.6154, kcal: 73.23, carbs: 0, sugars: 0, protein: 0, fat: 8.31, satFat: 1.17, transFat: 0, fiber: 0, sodium: 0 },
+        { foodName: "Azeite de oliva", qty: 0.6154, kcal: 70.77, carbs: 0, sugars: 0, protein: 0, fat: 8, satFat: 1.11, transFat: 0, fiber: 0, sodium: 0 },
       ],
     },
   ],
