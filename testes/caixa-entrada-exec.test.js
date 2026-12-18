@@ -43,9 +43,14 @@ const corpo = src.slice(i, fim);
 function rodar(docs, diarioInicial) {
   const Storage = criarStorage(diarioInicial);
   const apagados = [];
+  const recalculados = [];
   const store = {};
   const ctx = {
     Storage,
+    // Espião do recálculo do gasto do dia. O gasto mora numa lista separada ('gastos') e
+    // só era atualizado pela tela de Treino: atividade vinda da caixa de entrada aparecia
+    // no diário e não somava no gasto, sem erro nenhum na tela.
+    atualizarGastoAuto: d => { recalculados.push(d); },
     console: { warn() {}, error() {} },
     localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } },
     CAIXA_APLICADOS: 'caixa_aplicados',
@@ -74,7 +79,7 @@ function rodar(docs, diarioInicial) {
   };
   vm.createContext(ctx);
   vm.runInContext(corpo + '; this.__fn = aplicarCaixaEntrada;', ctx);
-  return ctx.__fn().then(r => ({ entraram: r, Storage, apagados }));
+  return ctx.__fn().then(r => ({ entraram: r, Storage, apagados, recalculados }));
 }
 
 (async () => {
@@ -92,6 +97,8 @@ function rodar(docs, diarioInicial) {
   ok(t[0] && t[0].duracaoMin === 40 && t[0].fcMedia === 97, 'duração e FC chegaram');
   ok(t[0] && t[0].notes === 'do Strava', 'as notas foram pro campo "notes"');
   ok(r.Storage.getAll('alimentacao').length === 0, 'NÃO escreveu na lista de comida');
+  ok(r.recalculados.includes('2026-12-17'),
+    'e o gasto do dia foi recalculado (senão o treino aparece mas não soma caloria)');
 
   console.log('\n--- e o aviso do sino desfaz na lista certa ---');
   let n = r.Storage.getAll('notificacoes')[0];
@@ -108,6 +115,8 @@ function rodar(docs, diarioInicial) {
   ok(r.Storage.getAll('corridas').length === 1, 'a corrida entrou em corridas');
   ok(r.Storage.getAll('cardio').length === 1, 'a bike entrou em cardio');
   ok(r.Storage.getAll('corridas')[0].distanceKm === 5.07, 'com a distância');
+  ok(r.recalculados.includes('2026-12-10') && r.recalculados.includes('2026-12-15'),
+    'o gasto foi recalculado nos DOIS dias, não só no último');
   ok(r.Storage.getAll('cardio')[0].modalidade === 'Bicicleta (rua)', 'e com a modalidade');
   ok(r.Storage.getAll('corridas')[0].modalidade === undefined,
     'corrida NÃO ganha campo modalidade (a lista dela não tem esse campo)');
@@ -175,6 +184,8 @@ function rodar(docs, diarioInicial) {
   ok(r.Storage.getAll('treino').length === 0, 'e nada vazou pra treino');
   n = r.Storage.getAll('notificacoes')[0];
   ok(n && n.desfazerKey === undefined, 'aviso de refeição não tem desfazerKey (cai no padrão)');
+  ok(r.recalculados.length === 0,
+    'refeição NÃO mexe no gasto do dia — comida é entrada, não saída');
 
   console.log('\n--- um depósito ruim não derruba os outros ---');
   r = await rodar([

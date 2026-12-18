@@ -479,6 +479,11 @@ const Cloud = (() => {
               // deixaria o treino no diário — ou seja, falharia em silêncio.
               desfazerKey: 'treino',
             });
+            // O gasto do dia mora numa lista SEPARADA ('gastos'), recalculada por
+            // atualizarGastoAuto. Até aqui so a tela de Treino chamava isso, então toda
+            // atividade que entrava pela caixa de entrada aparecia na lista e NÃO somava
+            // no gasto do dia: o balanço do dia ficava errado, em silêncio.
+            if (typeof atualizarGastoAuto === 'function') atualizarGastoAuto(d.date);
             entraram++;
           }
           vistos.add(doc.id);
@@ -525,6 +530,11 @@ const Cloud = (() => {
               desfazer: salvo && salvo.id ? [salvo.id] : [],
               desfazerKey: lista,
             });
+            // O gasto do dia mora numa lista SEPARADA ('gastos'), recalculada por
+            // atualizarGastoAuto. Até aqui so a tela de Treino chamava isso, então toda
+            // atividade que entrava pela caixa de entrada aparecia na lista e NÃO somava
+            // no gasto do dia: o balanço do dia ficava errado, em silêncio.
+            if (typeof atualizarGastoAuto === 'function') atualizarGastoAuto(d.date);
             entraram++;
           }
           vistos.add(doc.id);

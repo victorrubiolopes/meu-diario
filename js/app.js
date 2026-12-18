@@ -390,6 +390,23 @@ const App = (() => {
       localStorage.setItem('gastos_recalculados_acsm_v2', '1');
     }
 
+    // Migração: até o v201 só a tela de Treino chamava atualizarGastoAuto. Atividade que
+    // entrou pela caixa de entrada (Strava) foi parar no diário SEM criar o registro de
+    // gasto do dia — ela aparecia na lista e não somava caloria nenhuma no balanço, em
+    // silêncio. O código já está corrigido, mas o que entrou antes continua sem gasto.
+    //
+    // Varre os dias que têm treino, corrida ou cardio e recalcula. Não toca em gasto
+    // 'manual' — atualizarGastoAuto já protege isso — porque valor digitado à mão é dado
+    // da pessoa, não estimativa.
+    if (typeof atualizarGastoAuto === 'function' && !localStorage.getItem('gastos_caixa_entrada_v1')) {
+      const diasComAtividade = new Set();
+      ['treino', 'corridas', 'cardio'].forEach(k => {
+        Storage.getAll(k).forEach(x => { if (x.date) diasComAtividade.add(x.date); });
+      });
+      diasComAtividade.forEach(d => atualizarGastoAuto(d));
+      localStorage.setItem('gastos_caixa_entrada_v1', '1');
+    }
+
     // Migração: "emagrecimento" virou 3 níveis (adaptação/moderado/agressivo). Quem já tinha
     // esse objetivo selecionado vai pro nível "moderado" (mais parecido com o déficit fixo
     // antigo de ~500kcal), em vez de cair silenciosamente em "manutenção".

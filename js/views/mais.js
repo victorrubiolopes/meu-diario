@@ -320,8 +320,18 @@ Coxa: 58 cm
         // 'alimentacao' é o padrão porque avisos criados antes do treino entrar na caixa
         // de entrada não têm desfazerKey, e todos eles eram de refeição.
         const alvo = n.desfazerKey || 'alimentacao';
+        // As datas têm que ser lidas ANTES de remover: depois o registro não existe mais e
+        // não dá pra saber de que dia era o gasto que precisa ser recalculado.
+        const datasAfetadas = [...new Set(
+          n.desfazer.map(id => (Storage.getAll(alvo).find(x => x.id === id) || {}).date).filter(Boolean)
+        )];
         n.desfazer.forEach(id => Storage.remove(alvo, id));
         Storage.remove('notificacoes', n.id);
+        // Desfazer uma atividade tem que devolver o gasto do dia ao que era, senão fica
+        // somando calorias de um treino que não está mais no diário.
+        if (['treino', 'corridas', 'cardio'].includes(alvo) && typeof atualizarGastoAuto === 'function') {
+          datasAfetadas.forEach(d => atualizarGastoAuto(d));
+        }
         api.render();
       });
     });
