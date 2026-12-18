@@ -17,7 +17,10 @@ const r1 = P.parseRefeicaoSolta(
   'batata inglesa assada 190g\ncostela suína assada 53g\nceviche 115g\ncenoura cozida 80g\nazeite de oliva 5g', lib);
 check(r1.itens.length === 5, 'os 5 alimentos entraram');
 check(r1.avisos.length === 0, 'nenhum aviso');
-check(Math.round(soma(r1.itens, 'kcal')) === 569, 'kcal = ' + Math.round(soma(r1.itens, 'kcal')) + ' (esperado 569)');
+// 567 e nao 569 desde 18/12/2026: o azeite da biblioteca estava com 13,5g de gordura numa
+// porcao de 13g (impossivel, azeite e ~100% gordura) e foi corrigido pra 13g. Os 5g deste
+// prato caem de 45,8 pra 44,2 kcal.
+check(Math.round(soma(r1.itens, 'kcal')) === 567, 'kcal = ' + Math.round(soma(r1.itens, 'kcal')) + ' (esperado 567)');
 check(soma(r1.itens, 'satFat') === 6, 'saturada = ' + soma(r1.itens, 'satFat') + 'g — o campo que o "Só macros" zeraria');
 
 console.log('\nFORMATOS QUE A PESSOA ESCREVE DE VERDADE');
