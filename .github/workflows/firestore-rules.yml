@@ -46,10 +46,6 @@ jobs:
           fi
           echo "Placeholder trocado. ehAgente() aponta pro UID do secret."
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '20'
-
       # Diagnóstico antes de tentar publicar. Existe porque em 23/12/2026 o deploy voltou
       # '403, The caller does not have permission' e não havia como saber, de fora, se o
       # papel no IAM tinha sido salvo, se tinha sido o papel errado, ou se era só propagação.
@@ -77,15 +73,61 @@ jobs:
             | head -c 400
           echo ""
 
-      - name: Publicar
+      # PUBLICA PELA API, não pelo 'firebase deploy'. O CLI faz um teste de compilação
+      # antes de publicar (projects:test), e essa é justamente a única permissão de regras
+      # que esta conta NÃO tem — o diagnóstico acima mostrou rulesets.create e
+      # releases.update presentes, rulesets.test ausente. Resultado: 403 numa conferência
+      # prévia, com a publicação em si perfeitamente autorizada.
+      #
+      # Os dois passos abaixo são o que o CLI faria depois do teste, e não perdem validação:
+      # criar o ruleset JÁ compila no servidor, e fonte inválida volta INVALID_ARGUMENT com
+      # os erros de sintaxe, antes de qualquer release apontar pra ela. O teste do CLI é
+      # conveniência, não segurança.
+      #
+      # Preferido a pedir mais um papel no IAM: menos privilégio pra mesma tarefa, e um
+      # passo manual a menos pra quem está com o celular na mão.
+      - name: Publicar as regras
         env:
-          GOOGLE_APPLICATION_CREDENTIALS: /tmp/sa.json
           SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DIARIORUBIOFITNESS }}
+          PROJ: diariorubiofitness
         run: |
           set -euo pipefail
           printf '%s' "$SA" > /tmp/sa.json
-          npm install -g firebase-tools@13
-          # A mesma conta de serviço que já publica o Hosting. Se ela não tiver o papel de
-          # editar regras, o erro aqui é 'PERMISSION_DENIED' e o conserto é um papel a mais
-          # no IAM do projeto (Firebase Rules Admin) — uma vez só.
-          firebase deploy --only firestore:rules --project diariorubiofitness --non-interactive
+          gcloud auth activate-service-account --key-file=/tmp/sa.json --quiet
+          TOKEN=$(gcloud auth print-access-token)
+          API=https://firebaserules.googleapis.com/v1
+
+          echo "--- criando o ruleset (o servidor compila aqui) ---"
+          jq -Rs --arg n firestore.rules \
+            '{source:{files:[{name:$n,content:.}]}}' firestore.rules > /tmp/body.json
+          RESP=$(curl -sS -X POST -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" --data @/tmp/body.json \
+            "$API/projects/$PROJ/rulesets")
+          NOME=$(echo "$RESP" | jq -r '.name // empty')
+          if [ -z "$NOME" ]; then
+            echo "::error::A criação do ruleset falhou. Resposta do servidor abaixo."
+            echo "$RESP" | head -c 3000
+            exit 1
+          fi
+          echo "ruleset criado: $NOME"
+
+          echo "--- apontando a release cloud.firestore pra ele ---"
+          REL="projects/$PROJ/releases/cloud.firestore"
+          OUT=$(curl -sS -X PATCH -H "Authorization: Bearer $TOKEN" \
+            -H "Content-Type: application/json" \
+            -d "{\"release\":{\"name\":\"$REL\",\"rulesetName\":\"$NOME\"}}" \
+            "$API/$REL")
+          if ! echo "$OUT" | jq -e '.rulesetName' >/dev/null 2>&1; then
+            # Release ainda não existe (projeto que nunca publicou regra): cria em vez de editar.
+            OUT=$(curl -sS -X POST -H "Authorization: Bearer $TOKEN" \
+              -H "Content-Type: application/json" \
+              -d "{\"name\":\"$REL\",\"rulesetName\":\"$NOME\"}" \
+              "$API/projects/$PROJ/releases")
+          fi
+          if ! echo "$OUT" | jq -e '.rulesetName' >/dev/null 2>&1; then
+            echo "::error::O ruleset foi criado mas a release não apontou pra ele — as regras NO AR continuam as antigas."
+            echo "$OUT" | head -c 3000
+            exit 1
+          fi
+          echo ""
+          echo "PUBLICADO. No ar agora: $(echo "$OUT" | jq -r '.rulesetName')"
