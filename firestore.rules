@@ -133,9 +133,26 @@ service cloud.firestore {
       // Dois formatos, e cada um só aceita as chaves do seu: refeição (o original) e treino
       // (vindo do Strava). 'tipo' ausente significa refeição, pra não quebrar depósito antigo
       // que esteja na fila no momento em que estas regras subirem.
-      allow create: if ehAgente() && (depositoRefeicao() || depositoTreino() || depositoAtividade());
+      allow create: if ehAgente() && (depositoRefeicao() || depositoTreino() || depositoAtividade() || depositoRemocao());
       // Depósito não se edita: o que foi escrito é o que o dono vai ver.
       allow update: if false;
+    }
+
+    // Remoção: o único depósito que TIRA coisa do diário. A regra limita a forma (uma
+    // lista conhecida, no máximo 20 ids), e o app limita o alcance — só apaga registro
+    // que o próprio agente criou ('origem: strava' ou 'stravaId'), nunca o que o dono
+    // digitou. A regra não consegue conferir isso: ela não enxerga o diário, que mora no
+    // localStorage do aparelho. Então aqui se trava o formato, e em cloud.js o alcance.
+    function depositoRemocao() {
+      return request.resource.data.keys().hasOnly(['uid', 'tipo', 'lista', 'ids', 'notas', 'criadoEm', 'origem'])
+        && request.resource.data.tipo == 'remover'
+        && request.resource.data.uid is string
+        && request.resource.data.lista in ['treino', 'corridas', 'cardio']
+        && request.resource.data.ids is list
+        && request.resource.data.ids.size() > 0
+        && request.resource.data.ids.size() <= 20
+        && request.resource.data.notas is string
+        && request.resource.data.notas.size() <= 500;
     }
 
     function depositoRefeicao() {

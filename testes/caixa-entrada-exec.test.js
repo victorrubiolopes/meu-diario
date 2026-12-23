@@ -229,6 +229,57 @@ function rodar(docs, diarioInicial) {
   ok(!/PODE SER REPETIDO/.test(r.Storage.getAll('notificacoes')[0].texto),
      '9 min e 30 min não são a mesma atividade, mesmo sem distância nas duas');
 
+  console.log('\n--- remoção: só sai o que o agente criou ---');
+  // O ponto inteiro deste ramo é o LIMITE. Se ele falhar, uma credencial vazada apaga o
+  // diário inteiro, então o que precisa estar travado é a recusa, não a remoção.
+  r = await rodar(
+    [{ uid: 'u1', tipo: 'remover', lista: 'corridas', ids: ['doAgente', 'daMao'], notas: 'duplicata', criadoEm: 1 }],
+    { corridas: [
+      { id: 'doAgente', date: '2026-12-18', timeMin: 37, distanceKm: 5, stravaId: '21389610987' },
+      { id: 'daMao', date: '2026-12-18', timeMin: 36.38, distanceKm: 5 },
+    ] }
+  );
+  let sobrou = r.Storage.getAll('corridas');
+  ok(sobrou.length === 1, 'um dos dois saiu');
+  ok(sobrou[0].id === 'daMao', 'o que ficou é o que ele lançou À MÃO');
+  let rem = r.Storage.getAll('notificacoes')[0];
+  ok(rem && /RECUSADO/.test(rem.texto), 'o aviso diz que um id foi recusado');
+  ok(rem && /lançado à mão/.test(rem.texto), 'e diz por quê — não some calado');
+  ok(rem && rem.desfazer.length === 0, 'sem desfazer: o Strava redeposita se precisar');
+  ok(r.recalculados.includes('2026-12-18'),
+     'e o gasto do dia foi recalculado — senão a caloria da duplicata contaria pra sempre');
+
+  // A marca nova ('origem') vale tanto quanto o stravaId, porque treino depositado não
+  // carrega id de atividade nenhum.
+  r = await rodar(
+    [{ uid: 'u1', tipo: 'remover', lista: 'treino', ids: ['t1'], notas: '', criadoEm: 1 }],
+    { treino: [{ id: 't1', date: '2026-12-23', duracaoMin: 41, origem: 'strava' }] }
+  );
+  ok(r.Storage.getAll('treino').length === 0, "origem 'strava' também autoriza a remoção");
+
+  r = await rodar(
+    [{ uid: 'u1', tipo: 'remover', lista: 'treino', ids: ['t1'], notas: '', criadoEm: 1 }],
+    { treino: [{ id: 't1', date: '2026-12-23', duracaoMin: 41, exercises: [{ name: 'Supino' }] }] }
+  );
+  ok(r.Storage.getAll('treino').length === 1, 'treino sem marca de origem é intocado');
+  ok(/RECUSADO/.test(r.Storage.getAll('notificacoes')[0].texto), 'e a recusa aparece no sino');
+
+  // Lista fora das três conhecidas não apaga nada, mesmo com id válido.
+  r = await rodar(
+    [{ uid: 'u1', tipo: 'remover', lista: 'alimentacao', ids: ['a1'], notas: '', criadoEm: 1 }],
+    { alimentacao: [{ id: 'a1', date: '2026-12-18', kcal: 500, origem: 'strava' }] }
+  );
+  ok(r.Storage.getAll('alimentacao').length === 1, 'comida não sai por este caminho');
+  ok(r.Storage.getAll('notificacoes').length === 0, 'e nem gera aviso');
+
+  console.log('\n--- o que o depósito cria agora vem marcado ---');
+  r = await rodar([
+    { uid: 'u1', tipo: 'cardio', date: '2026-12-23', modalidade: 'Bicicleta (rua)', timeMin: 36, distanceKm: 14.8, stravaId: '1', notas: '' },
+    { uid: 'u1', tipo: 'treino', date: '2026-12-23', exercicios: [], duracaoMin: 41, notas: '' },
+  ]);
+  ok(r.Storage.getAll('cardio')[0].origem === 'strava', 'cardio depositado sai com origem');
+  ok(r.Storage.getAll('treino')[0].origem === 'strava', 'treino depositado também');
+
   console.log('\n--- refeição continua funcionando como antes ---');
   r = await rodar([{
     uid: 'u1', date: '2026-12-17', mealType: 'Almoço',

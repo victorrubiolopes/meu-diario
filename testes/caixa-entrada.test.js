@@ -65,8 +65,14 @@ ok(cloudSrc.indexOf('await aplicarCaixaEntrada();') > 0, 'roda no login');
 
 console.log('\n--- treino: mesma régua da refeição ---');
 ok(/depositoTreino\(\)/.test(rules), 'existe uma forma própria pra treino');
-ok(/allow create: if ehAgente\(\) && \(depositoRefeicao\(\) \|\| depositoTreino\(\) \|\| depositoAtividade\(\)\)/.test(rules),
-  'os três formatos passam pelo mesmo ehAgente()');
+// Quatro formatos agora: refeição, treino, atividade e remoção. O que importa travar é que
+// nenhum deles escape do ehAgente() — um 'allow create' solto ao lado abriria a coleção
+// pra qualquer logado.
+ok(/allow create: if ehAgente\(\) && \(depositoRefeicao\(\) \|\| depositoTreino\(\) \|\| depositoAtividade\(\) \|\| depositoRemocao\(\)\)/.test(rules),
+  'os quatro formatos passam pelo mesmo ehAgente()');
+ok(rules.match(/allow create/g).filter(() => true).length >= 1
+   && !/allow create: if request\.auth != null;/.test(blocoCaixa),
+  'e não há create solto na caixa de entrada');
 ok(/hasOnly\(\['uid', 'tipo', 'date', 'exercicios', 'duracaoMin', 'fcMedia', 'fcMax', 'notas', 'criadoEm', 'origem'\]\)/.test(rules),
   'treino: campos fixos, sem campo livre');
 ok(/exercicios\.size\(\) <= 30/.test(rules), 'limite de exercícios por depósito');
@@ -128,6 +134,25 @@ ok(/typeof document === 'undefined'/.test(volta), 'não quebra fora do navegador
 ok(cloudSrc.indexOf('checarCaixaAoVoltar();') > 0, 'é registrado no init');
 ok(/ultimaChecagemCaixa = Date\.now\(\);/.test(cloudSrc.slice(cloudSrc.indexOf('async function aplicarCaixaEntrada()'))),
   'a checagem do login também conta pro intervalo (não checa duas vezes seguidas)');
+
+console.log('\n--- remoção pela caixa: formato na regra, alcance no app ---');
+const blocoRem = rules.slice(rules.indexOf('function depositoRemocao'),
+  rules.indexOf('}', rules.indexOf('notas.size() <= 500', rules.indexOf('function depositoRemocao'))));
+ok(/tipo == 'remover'/.test(blocoRem), 'a regra exige tipo remover');
+ok(/lista in \['treino', 'corridas', 'cardio'\]/.test(blocoRem),
+  'e só aceita as três listas de exercício — comida não sai por aqui');
+ok(/ids\.size\(\) <= 20/.test(blocoRem), 'com teto de ids, pra não esvaziar o diário de uma vez');
+ok(/hasOnly\(\['uid', 'tipo', 'lista', 'ids', 'notas', 'criadoEm', 'origem'\]\)/.test(blocoRem),
+  'e campos fixos, como os outros depósitos');
+
+// O ALCANCE não dá pra travar na regra: ela não enxerga o diário, que mora no
+// localStorage. Então o limite real está no app, e é aqui que se confere que ele existe.
+const ramoRem = fn.slice(fn.indexOf("d.tipo === 'remover'"));
+ok(/alvo\.origem !== 'strava' && !alvo\.stravaId/.test(ramoRem),
+  'o app só apaga o que tem marca de origem do agente');
+ok(/recusados\.push/.test(ramoRem), 'e o que recusa vira aviso, não silêncio');
+ok(/desfazer: \[\]/.test(ramoRem), 'sem botão de desfazer, que prometeria mais do que faz');
+ok(/atualizarGastoAuto/.test(ramoRem), 'o gasto do dia cai junto com a duplicata');
 
 console.log('\n--- desfazer apaga por id, nunca por data ---');
 const undo = maisSrc.slice(maisSrc.indexOf("querySelectorAll('[data-desfazer]')"), maisSrc.indexOf("querySelectorAll('[data-ir]')"));
