@@ -135,14 +135,14 @@ eu deveria ter procurado antes de acusar a configuração. **Não repetir a tese
 do Strava estão deslocadas** — e `js/data/dietas.js`, onde 4 sessões de musculação aparecem na
 Zona 1, está correto: com Z1 até 120, musculação é Z1 mesmo.
 
-**Em 23/12/2026 o Victor mudou a máxima de 185 para 190.** Os dois servem (observada + 3 e
-observada + 8); 185 era o mais bem calibrado, 190 classifica tudo meia zona mais fácil. Baixa
-importância — o plano não roda em máxima.
+**Máxima: 185.** Em 23/12/2026 o Victor chegou a pôr 190 e voltou pra 185 na mesma noite.
+185 é observada + 3, que é o mais bem calibrado. Não mexer.
 
-**FTP 227 W vem com `ftp_is_estimated: false`**, ou seja foi posto à mão. Eu disse que não se
-sustentava porque a 24 km/h o modelo dá ~104 W — erro de categoria: 104 W é média de trajeto
-com descida e semáforo, FTP é o que se sustenta por uma hora. Sem medidor de potência não dá
-pra verificar nenhum dos dois, e o plano dele não usa potência.
+**FTP: 180 W**, posto pelo Victor em 23/12/2026 no lugar dos 227 que estavam lá (os dois à
+mão — `ftp_is_estimated` é false). Eu tinha dito que os 227 não se sustentavam porque a 24 km/h
+o modelo dá ~104 W, e isso era erro de categoria: 104 W é média de trajeto com descida e
+semáforo, FTP é o que se sustenta por uma hora. O argumento estava errado mesmo que a conclusão
+servisse.
 
 **Melhor evidência de limiar**: a prova de 15k de 25/06/2023, **média 166 por 90 minutos**
 (máx 181). Num esforço máximo dessa duração a média ≈ FC de limiar, então o limiar de corrida
@@ -157,10 +157,19 @@ herdar as de corrida, que ficam altas demais.
 **Potência: decorativa pra ele.** `has_device_watts` é false em toda pedalada — o Strava estima
 pela velocidade, peso e inclinação (107 W de média em 17/12, a 22,8 km/h). E como toda pedalada
 tem FC, o relative effort e a carga de treino saem da FC, não da potência. Então o FTP não
-alimenta nada que ele olhe. Se quiser um número coerente com os dados dele, **~180 W** (o modelo
-dá 145 W no trecho plano a FC 142, que escalado pro limiar cai entre 165 e 193); os 227 que
-estavam lá vêm de onde não sei. Só um medidor de potência resolve, e é compra bem maior que o
-sensor de cadência que ele já dispensou.
+alimenta nada que ele olhe — por isso trocar 227 por 180 muda pouco na prática.
+
+Mas os 180 passam num teste que os 227 não passavam: **com eles, a leitura por potência concorda
+com a leitura por FC.** As zonas de potência do Strava são percentuais de Coggan sobre o FTP:
+
+| | FTP 227 | FTP 180 | o que a FC diz |
+|---|---|---|---|
+| pedalada de 17/12 (107 W, FC 134) | Z1 | **Z2** | Z2 |
+| trecho plano a 25,9 km/h (145 W, FC 142) | Z2 | **Z3** | Z2/Z3 |
+
+Com 227 o trajeto dele aparecia como pedalada de recuperação, o que a FC desmentia. Ainda assim
+é estimativa em cima da estimativa do Strava: só um medidor de potência resolve, e é compra bem
+maior que o sensor de cadência que ele já dispensou.
 
 **O trecho plano do teste é um segmento que ele já tem**: "Da Aricanduva até engenheiro Goulart",
 5,56 km e 6,2 m de desnível — praticamente plano, e com histórico pra comparar (17/12: 12:52 a
