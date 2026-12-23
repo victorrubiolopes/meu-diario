@@ -11,7 +11,7 @@ name: Publicar regras do Firestore
 on:
   push:
     branches: [main]
-    paths: ['firestore.rules', 'firebase.json']
+    paths: ['firestore.rules', 'firebase.json', '.github/workflows/firestore-rules.yml']
   workflow_dispatch:
 jobs:
   deploy_rules:
@@ -49,6 +49,33 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '20'
+
+      # Diagnóstico antes de tentar publicar. Existe porque em 23/12/2026 o deploy voltou
+      # '403, The caller does not have permission' e não havia como saber, de fora, se o
+      # papel no IAM tinha sido salvo, se tinha sido o papel errado, ou se era só propagação.
+      # testIamPermissions responde isso: ela diz quais DESTAS permissões o chamador tem, e
+      # qualquer um pode chamá-la sobre si mesmo. Não derruba o job — é informação, não porta.
+      - name: Conferir quem sou e o que posso
+        continue-on-error: true
+        env:
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DIARIORUBIOFITNESS }}
+        run: |
+          set +e
+          printf '%s' "$SA" > /tmp/sa.json
+          echo "conta de serviço: $(python3 -c "import json;print(json.load(open('/tmp/sa.json'))['client_email'])" 2>/dev/null)"
+          gcloud auth activate-service-account --key-file=/tmp/sa.json --quiet
+          TOKEN=$(gcloud auth print-access-token)
+          echo "--- permissões que esta conta TEM, das pedidas ---"
+          curl -s -X POST \
+            -H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json" \
+            -d '{"permissions":["firebaserules.rulesets.create","firebaserules.rulesets.test","firebaserules.releases.update","firebaserules.releases.create","firebasehosting.sites.update"]}' \
+            "https://cloudresourcemanager.googleapis.com/v1/projects/diariorubiofitness:testIamPermissions"
+          echo ""
+          echo "--- a API de regras está ligada no projeto? ---"
+          curl -s -H "Authorization: Bearer $TOKEN" \
+            "https://serviceusage.googleapis.com/v1/projects/diariorubiofitness/services/firebaserules.googleapis.com" \
+            | head -c 400
+          echo ""
 
       - name: Publicar
         env:
