@@ -475,6 +475,9 @@ const Cloud = (() => {
               duracaoMin: d.duracaoMin || null,
               fcMedia: d.fcMedia || null,
               fcMax: d.fcMax || null,
+              // Marca de origem. É ela que delimita o que um depósito de remoção pode
+              // apagar: só o que o próprio agente criou, nunca o que o Victor digitou.
+              origem: 'strava',
             });
             Storage.add('notificacoes', {
               tipo: 'treinoRecebido',
@@ -532,6 +535,7 @@ const Cloud = (() => {
               fcMedia: d.fcMedia || null,
               fcMax: d.fcMax || null,
               order: Date.now(),
+              origem: 'strava',
               ...(d.stravaId ? { stravaId: String(d.stravaId) } : {}),
               ...(lista === 'cardio' ? { modalidade: d.modalidade || 'Outro' } : {}),
             });
@@ -564,6 +568,57 @@ const Cloud = (() => {
             // no gasto do dia: o balanço do dia ficava errado, em silêncio.
             if (typeof atualizarGastoAuto === 'function') atualizarGastoAuto(d.date);
             entraram++;
+          }
+          vistos.add(doc.id);
+        } else if (!vistos.has(doc.id) && d.tipo === 'remover' && Array.isArray(d.ids)) {
+          // REMOÇÃO. Único caminho em que a caixa de entrada TIRA coisa do diário, e ele
+          // existe por um motivo estreito: o robô do Strava duplica contra o que o Victor
+          // lançou à mão (a dedup é por id da atividade, e registro manual não tem id), e
+          // limpar isso toda semana na mão anula o ganho de automatizar o lançamento.
+          //
+          // O LIMITE QUE TORNA ISSO ACEITÁVEL: só sai registro que o próprio agente criou,
+          // reconhecido por 'origem: strava' ou por ter 'stravaId'. O que o Victor digitou
+          // é intocado, e um id que não passa nesse teste é recusado e aparece no aviso —
+          // não some calado. Vale reparar no que esse limite garante: tudo que o agente
+          // pode apagar, o agente também sabe recriar a partir do Strava, que é leitura e
+          // não muda. Nenhum dado único morre aqui, por isso não há desfazer.
+          const lista = ['treino', 'corridas', 'cardio'].includes(d.lista) ? d.lista : null;
+          if (lista) {
+            const saiu = [];
+            const recusados = [];
+            const datas = new Set();
+            d.ids.slice(0, 20).forEach(id => {
+              const alvo = Storage.getAll(lista).find(x => x.id === id);
+              if (!alvo) { recusados.push(id + ' (não existe)'); return; }
+              if (alvo.origem !== 'strava' && !alvo.stravaId) {
+                recusados.push(id + ' (lançado à mão, intocado)');
+                return;
+              }
+              if (alvo.date) datas.add(alvo.date);
+              Storage.remove(lista, id);
+              saiu.push(alvo);
+            });
+            if (saiu.length || recusados.length) {
+              Storage.add('notificacoes', {
+                tipo: 'treinoRecebido',
+                titulo: saiu.length ? 'Duplicata removida do diário' : 'Remoção recusada',
+                texto: (saiu.length
+                  ? `${saiu.length} ${saiu.length === 1 ? 'registro saiu' : 'registros saíram'} de ${lista}: `
+                    + saiu.map(x => `${x.date}${x.distanceKm ? ' · ' + x.distanceKm + ' km' : ''}`).join(', ')
+                  : '')
+                  + (recusados.length ? ` · RECUSADO: ${recusados.join('; ')}` : '')
+                  + (d.notas ? ` · ${d.notas}` : ''),
+                criadoEm: Date.now(),
+                lida: false,
+                // Sem desfazer de propósito: só sai o que veio do Strava, e o Strava
+                // continua lá pra redepositar. Um botão aqui prometeria mais do que faz.
+                desfazer: [],
+              });
+            }
+            // O gasto do dia precisa cair junto, senão apagar a duplicata deixaria a
+            // caloria dela contando pra sempre — que era exatamente o problema.
+            if (typeof atualizarGastoAuto === 'function') datas.forEach(x => atualizarGastoAuto(x));
+            if (saiu.length) entraram++;
           }
           vistos.add(doc.id);
         } else if (!vistos.has(doc.id) && itens.length && d.date && d.mealType) {
