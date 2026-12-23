@@ -50,6 +50,22 @@ ok(!/allow write:[^;]*ehAgente/.test(blocoUsers), 'ehAgente não aparece em nenh
 
 console.log('\n--- o UID do agente vem em branco de propósito ---');
 ok(/COLE_AQUI_O_UID_DA_CONTA_DO_AGENTE/.test(rules), 'placeholder do UID presente');
+
+// O deploy automático de regras (workflow 'firestore-rules.yml') troca esse placeholder
+// pelo UID guardado num secret. O risco dessa troca é ESPECÍFICO e silencioso: secret
+// ausente vira string vazia, a regra sobe com ehAgente() comparando contra '' — que não
+// casa com ninguém — e o agente para de depositar sem erro nenhum à vista. Por isso o
+// workflow tem que abortar ANTES de publicar, e é isso que se confere aqui.
+const wf = fs.readFileSync(path.join(raiz, '.github/workflows/firestore-rules.yml'), 'utf8');
+ok(/if \[ -z "\$\{UID_AGENTE\}" \]/.test(wf), 'o workflow aborta se o secret do UID estiver vazio');
+ok(wf.indexOf('UID_AGENTE') < wf.indexOf('firebase deploy'),
+  'e a conferência vem ANTES do deploy, não depois');
+ok(/if grep -q 'COLE_AQUI_O_UID_DA_CONTA_DO_AGENTE' firestore\.rules/.test(wf),
+  'confere que o placeholder sumiu mesmo depois do sed');
+ok(!/trt2wUsZ|[A-Za-z0-9]{28}/.test(wf.replace(/DIARIO_AGENTE_UID|FIREBASE_SERVICE_ACCOUNT_DIARIORUBIOFITNESS|COLE_AQUI_O_UID_DA_CONTA_DO_AGENTE/g, '')),
+  'nenhum UID real escrito no workflow');
+ok(/name: Publicar regras do Firestore/.test(wf) && !/action-hosting-deploy/.test(wf),
+  'fica separado do deploy do Hosting (falha de regra não derruba o site)');
 ok(!/uid == '[A-Za-z0-9]{20,}'/.test(rules), 'nenhum UID real versionado no repositório');
 
 console.log('\n--- cloud.js: não duplica e não derruba o login ---');
