@@ -100,6 +100,32 @@ funcionar sem nuvem, mas quando houver sessão no Strava, o número dela é o qu
 
 Identificar exercício pelo Strava só vale quando o treino NÃO está no app — aí é o único
 jeito de recuperar.
+
+### Frequência cardíaca: o teto é 182, e a configuração do Strava está errada
+
+Varri as 16 provas do histórico e os esforços de maior relative effort. **FC máxima observada:
+182**, duas vezes — 19/03/2023 (prova de 13k) e **22/03/2026** (trail, no último km de subida a
+6,2%). Então não é número velho: é deste ano.
+
+Isso corrige duas coisas que eu cheguei a afirmar em conversa e estavam erradas:
+- **"o teto real é 168"** — 168 era só o pico da sessão mais dura de dezembro, não um teto.
+- **"a máxima deve ser ~175"** — estimativa minha, abaixo do que o relógio já gravou.
+
+**O que o Strava tem configurado (~206) continua errado**, só que por 24 batimentos, não 38.
+Consequência prática: **toda zona que o Strava reporta está deslocada pra baixo** (um esforço
+real de Z3 aparece como Z1/Z2), e qualquer comentário no repositório que cite "Zona N" vindo do
+Strava herda esse erro — ver `js/data/dietas.js`, onde 4 sessões de musculação aparecem como
+"todas na Zona 1". A conexão é só leitura: **quem conserta é o Victor**, em Strava → Configurações
+→ Frequência cardíaca.
+
+**Melhor evidência de limiar**: prova de 15k em 25/06/2023, **FC média 166 por 90 minutos**
+(máx 181). Num esforço máximo de 60 a 90 min a média ≈ FC de limiar, então o limiar de corrida
+dele era ~166, que é 91% de 182 — coerente. **Na bike o limiar costuma ficar 5 a 10 batimentos
+abaixo do de corrida**, o que põe o limiar de bike dele por volta de 158 a 162.
+
+Por isso o plano de bike é escrito em LIMIAR, não em máxima: o limiar é estável e verificável
+com um teste de 20 min, a máxima só aparece em esforço de prova. Teste pendente (dezembro/2026).
+
 - **Os HORÁRIOS das séries não valem nada.** Ele às vezes esquece de marcar e marca no
   descanso, fazendo o exercício enquanto o relógio contava descanso. Peso e reps são
   confiáveis; quando cada série aconteceu, não. Qualquer conta de tempo sob carga,
