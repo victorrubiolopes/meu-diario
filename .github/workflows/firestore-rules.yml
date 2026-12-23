@@ -1,0 +1,64 @@
+# Publica firestore.rules automaticamente. Até 23/12/2026 isto era o único pedaço do app
+# que subia na mão: o Victor abria o Console, apagava as regras e colava 200 linhas a cada
+# mudança. Aconteceu quatro vezes só em dezembro, e uma delas eu mandei o texto com um erro
+# de transcrição — o jeito de não errar de novo é não transcrever.
+#
+# FICA EM WORKFLOW SEPARADO do Hosting de propósito. Se o deploy de regras falhar (falta de
+# permissão no IAM, por exemplo), o deploy do site não pode ficar vermelho junto: são duas
+# coisas independentes, e a conclusão do workflow do Hosting é o que diz se a versão nova
+# está no ar.
+name: Publicar regras do Firestore
+on:
+  push:
+    branches: [main]
+    paths: ['firestore.rules', 'firebase.json']
+  workflow_dispatch:
+jobs:
+  deploy_rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # O UID da conta do agente NÃO fica versionado: o repositório é público e a convenção
+      # do projeto é manter o placeholder no arquivo. Ele entra aqui, de um secret.
+      #
+      # A checagem não é zelo: sem o secret, o sed trocaria o placeholder por string vazia e
+      # publicaria 'request.auth.uid == ""', que não casa com ninguém. O agente pararia de
+      # depositar, em silêncio, e a regra pareceria publicada.
+      - name: Conferir o segredo e trocar o placeholder
+        env:
+          UID_AGENTE: ${{ secrets.DIARIO_AGENTE_UID }}
+        run: |
+          set -euo pipefail
+          if [ -z "${UID_AGENTE}" ]; then
+            echo "::error::Falta o secret DIARIO_AGENTE_UID (Settings > Secrets and variables > Actions)."
+            echo "Sem ele a regra subiria com o UID vazio e o agente pararia de depositar."
+            exit 1
+          fi
+          sed -i "s/COLE_AQUI_O_UID_DA_CONTA_DO_AGENTE/${UID_AGENTE}/" firestore.rules
+          if grep -q 'COLE_AQUI_O_UID_DA_CONTA_DO_AGENTE' firestore.rules; then
+            echo "::error::O placeholder continua no arquivo depois da troca."
+            exit 1
+          fi
+          if ! grep -q "request.auth.uid == '${UID_AGENTE}'" firestore.rules; then
+            echo "::error::O UID não entrou na função ehAgente(). Mudou o formato da regra?"
+            exit 1
+          fi
+          echo "Placeholder trocado. ehAgente() aponta pro UID do secret."
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Publicar
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: /tmp/sa.json
+          SA: ${{ secrets.FIREBASE_SERVICE_ACCOUNT_DIARIORUBIOFITNESS }}
+        run: |
+          set -euo pipefail
+          printf '%s' "$SA" > /tmp/sa.json
+          npm install -g firebase-tools@13
+          # A mesma conta de serviço que já publica o Hosting. Se ela não tiver o papel de
+          # editar regras, o erro aqui é 'PERMISSION_DENIED' e o conserto é um papel a mais
+          # no IAM do projeto (Firebase Rules Admin) — uma vez só.
+          firebase deploy --only firestore:rules --project diariorubiofitness --non-interactive
