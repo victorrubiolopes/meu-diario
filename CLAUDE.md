@@ -154,6 +154,19 @@ Por isso o plano de bike é escrito em LIMIAR, não em máxima: limiar se verifi
 do Strava aceita zonas próprias de bike — é lá que elas entram quando o teste sair, em vez de
 herdar as de corrida, que ficam altas demais.
 
+**Potência: decorativa pra ele.** `has_device_watts` é false em toda pedalada — o Strava estima
+pela velocidade, peso e inclinação (107 W de média em 17/12, a 22,8 km/h). E como toda pedalada
+tem FC, o relative effort e a carga de treino saem da FC, não da potência. Então o FTP não
+alimenta nada que ele olhe. Se quiser um número coerente com os dados dele, **~180 W** (o modelo
+dá 145 W no trecho plano a FC 142, que escalado pro limiar cai entre 165 e 193); os 227 que
+estavam lá vêm de onde não sei. Só um medidor de potência resolve, e é compra bem maior que o
+sensor de cadência que ele já dispensou.
+
+**O trecho plano do teste é um segmento que ele já tem**: "Da Aricanduva até engenheiro Goulart",
+5,56 km e 6,2 m de desnível — praticamente plano, e com histórico pra comparar (17/12: 12:52 a
+25,9 km/h, FC média 141,6). **Dura ~13 min no ritmo dele, não 20**, então o esforço de 20 min
+precisa começar antes do segmento ou seguir depois dele.
+
 - **Os HORÁRIOS das séries não valem nada.** Ele às vezes esquece de marcar e marca no
   descanso, fazendo o exercício enquanto o relógio contava descanso. Peso e reps são
   confiáveis; quando cada série aconteceu, não. Qualquer conta de tempo sob carga,
