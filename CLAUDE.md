@@ -101,30 +101,58 @@ funcionar sem nuvem, mas quando houver sessão no Strava, o número dela é o qu
 Identificar exercício pelo Strava só vale quando o treino NÃO está no app — aí é o único
 jeito de recuperar.
 
-### Frequência cardíaca: o teto é 182, e a configuração do Strava está errada
+### Frequência cardíaca: teto observado 182, e a configuração do Strava está CERTA
 
 Varri as 16 provas do histórico e os esforços de maior relative effort. **FC máxima observada:
 182**, duas vezes — 19/03/2023 (prova de 13k) e **22/03/2026** (trail, no último km de subida a
-6,2%). Então não é número velho: é deste ano.
+6,2%). É deste ano, não número velho.
 
-Isso corrige duas coisas que eu cheguei a afirmar em conversa e estavam erradas:
-- **"o teto real é 168"** — 168 era só o pico da sessão mais dura de dezembro, não um teto.
-- **"a máxima deve ser ~175"** — estimativa minha, abaixo do que o relógio já gravou.
+Isso corrigiu duas coisas que eu afirmei em conversa: que o teto era 168 (era só o pico da
+sessão mais dura de dezembro) e que a máxima devia ser ~175 (abaixo do que o relógio gravou).
 
-**O que o Strava tem configurado (~206) continua errado**, só que por 24 batimentos, não 38.
-Consequência prática: **toda zona que o Strava reporta está deslocada pra baixo** (um esforço
-real de Z3 aparece como Z1/Z2), e qualquer comentário no repositório que cite "Zona N" vindo do
-Strava herda esse erro — ver `js/data/dietas.js`, onde 4 sessões de musculação aparecem como
-"todas na Zona 1". A conexão é só leitura: **quem conserta é o Victor**, em Strava → Configurações
-→ Frequência cardíaca.
+**Mas a terceira afirmação minha, de que o Strava estava configurado errado em ~206, era a
+pior das três — e foi invenção.** Eu nunca li a configuração: peguei o piso da Zona 5 e dividi
+por 88,9%, que é o padrão de OUTRO esquema de zonas. O Strava aqui põe a Z5 em ~97% da máxima.
 
-**Melhor evidência de limiar**: prova de 15k em 25/06/2023, **FC média 166 por 90 minutos**
-(máx 181). Num esforço máximo de 60 a 90 min a média ≈ FC de limiar, então o limiar de corrida
-dele era ~166, que é 91% de 182 — coerente. **Na bike o limiar costuma ficar 5 a 10 batimentos
-abaixo do de corrida**, o que põe o limiar de bike dele por volta de 158 a 162.
+    185 / 0,889 = 208   <- o número que eu inventei
+    185 / 0,973 = 190   <- a conta certa
 
-Por isso o plano de bike é escrito em LIMIAR, não em máxima: o limiar é estável e verificável
-com um teste de 20 min, a máxima só aparece em esforço de prova. Teste pendente (dezembro/2026).
+**Nunca deduzir um ajuste que dá pra ler.** `get_athlete_zones` devolve as zonas salvas, e o
+Victor manda print da tela em dois toques. Eu gastei três rodadas dele num número derivado.
+
+**As zonas salvas batem com os dados dele.** Com a máxima que estava salva (185):
+
+| | FC | zona |
+|---|---|---|
+| prova de 15k 2023, média de 90 min | 166 | **Z4, bem no piso** |
+| máxima observada (2023 e 2026) | 182 | Z5 |
+| 10×500m de dezembro, média do tiro | 158 | Z3 |
+| ida de bike, média | 146 | Z2 |
+| volta de bike, média | 134 | Z2 |
+
+Um esforço máximo de 90 minutos cair exatamente no piso da Z4 é a validação independente que
+eu deveria ter procurado antes de acusar a configuração. **Não repetir a tese de que as zonas
+do Strava estão deslocadas** — e `js/data/dietas.js`, onde 4 sessões de musculação aparecem na
+Zona 1, está correto: com Z1 até 120, musculação é Z1 mesmo.
+
+**Em 23/12/2026 o Victor mudou a máxima de 185 para 190.** Os dois servem (observada + 3 e
+observada + 8); 185 era o mais bem calibrado, 190 classifica tudo meia zona mais fácil. Baixa
+importância — o plano não roda em máxima.
+
+**FTP 227 W vem com `ftp_is_estimated: false`**, ou seja foi posto à mão. Eu disse que não se
+sustentava porque a 24 km/h o modelo dá ~104 W — erro de categoria: 104 W é média de trajeto
+com descida e semáforo, FTP é o que se sustenta por uma hora. Sem medidor de potência não dá
+pra verificar nenhum dos dois, e o plano dele não usa potência.
+
+**Melhor evidência de limiar**: a prova de 15k de 25/06/2023, **média 166 por 90 minutos**
+(máx 181). Num esforço máximo dessa duração a média ≈ FC de limiar, então o limiar de corrida
+dele era ~166, que é 91% de 182 — coerente. **Na bike o limiar fica 5 a 10 batimentos abaixo
+do de corrida**, o que põe o dele por volta de 158 a 162.
+
+Por isso o plano de bike é escrito em LIMIAR, não em máxima: limiar se verifica com um teste de
+20 min, máxima só aparece em prova. Teste pendente. **A aba "Pedalada"** nas configurações de FC
+do Strava aceita zonas próprias de bike — é lá que elas entram quando o teste sair, em vez de
+herdar as de corrida, que ficam altas demais.
 
 - **Os HORÁRIOS das séries não valem nada.** Ele às vezes esquece de marcar e marca no
   descanso, fazendo o exercício enquanto o relógio contava descanso. Peso e reps são
