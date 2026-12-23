@@ -38,7 +38,13 @@ function criarStorage(inicial) {
 const src = fs.readFileSync(path.join(__dirname, '../js/cloud.js'), 'utf8');
 const i = src.indexOf('async function aplicarCaixaEntrada()');
 const fim = src.indexOf('\n  }', src.indexOf('return entraram > 0;', i)) + 4;
-const corpo = src.slice(i, fim);
+// perto() vive fora da função, então o recorte acima não a pega. Extraída junto de
+// propósito, e não reescrita aqui: o teste tem que exercitar a tolerância que está no
+// app, não uma cópia que pode divergir dela sem ninguém notar.
+const iPerto = src.indexOf('function perto(');
+const corpoPerto = src.slice(iPerto, src.indexOf('\n  }', iPerto) + 4);
+if (iPerto < 0) { console.log('  FALHOU perto() sumiu do cloud.js'); process.exit(1); }
+const corpo = corpoPerto + '\n' + src.slice(i, fim);
 
 function rodar(docs, diarioInicial) {
   const Storage = criarStorage(diarioInicial);
@@ -174,6 +180,54 @@ function rodar(docs, diarioInicial) {
     { cardio: [{ id: 'c1', date: '2026-12-15', modalidade: 'Bicicleta (rua)', timeMin: 37 }] }
   );
   ok(r.Storage.getAll('cardio').length === 1, 'depósito sem id não duplica o que já existe na data');
+
+  console.log('\n--- aviso de possível repetição contra registro lançado à mão ---');
+  // Caso real de 18 e 20/12/2026: ele lançou a corrida à mão (sem id do Strava) e o robô
+  // depositou a mesma, com id. Dedup por id não enxerga registro manual, então entra
+  // duplicado. Aqui só se trava o AVISO — entrar duplicado segue sendo o comportamento.
+  r = await rodar(
+    [{ uid: 'u1', tipo: 'corrida', date: '2026-12-18', timeMin: 37, distanceKm: 5, stravaId: '21389610987', notas: '' }],
+    { corridas: [{ id: 'c1', date: '2026-12-18', timeMin: 36.38, distanceKm: 5 }] }
+  );
+  ok(r.Storage.getAll('corridas').length === 2, 'o depósito entra mesmo assim (engolir seria pior)');
+  let av = r.Storage.getAll('notificacoes')[0];
+  ok(av && /PODE SER REPETIDO/.test(av.texto), 'e o sino avisa que pode ser repetido');
+  ok(av && /confira se repetiu/.test(av.titulo), 'o título também muda');
+  ok(av && /à mão/.test(av.texto), 'dizendo contra o que comparar');
+
+  // Duração sozinha basta: ele lança 40 min onde o Strava gravou 37,5.
+  r = await rodar(
+    [{ uid: 'u1', tipo: 'cardio', date: '2026-12-22', modalidade: 'Bicicleta (rua)', timeMin: 37.5, stravaId: '21430924614', notas: '' }],
+    { cardio: [{ id: 'c1', date: '2026-12-22', modalidade: 'Bicicleta (rua)', timeMin: 40 }] }
+  );
+  ok(/PODE SER REPETIDO/.test(r.Storage.getAll('notificacoes')[0].texto),
+     'duração 7% diferente ainda conta como parecida');
+
+  console.log('\n--- e o aviso NÃO aparece quando não é repetição ---');
+  // Ida e volta DEPOSITADAS no mesmo dia: as duas têm id, então nenhuma acusa a outra.
+  r = await rodar([
+    { uid: 'u1', tipo: 'cardio', date: '2026-12-23', modalidade: 'Bicicleta (rua)', timeMin: 36.2, distanceKm: 14.82, stravaId: '21442384749', notas: '' },
+    { uid: 'u1', tipo: 'cardio', date: '2026-12-23', modalidade: 'Bicicleta (rua)', timeMin: 36.6, distanceKm: 14.63, stravaId: '21447685438', notas: '' },
+  ]);
+  ok(r.Storage.getAll('cardio').length === 2, 'ida e volta entram');
+  ok(r.Storage.getAll('notificacoes').every(n => !/PODE SER REPETIDO/.test(n.texto)),
+     'e NENHUMA das duas é acusada de repetir a outra');
+
+  // Modalidade diferente no mesmo dia também não acusa.
+  r = await rodar(
+    [{ uid: 'u1', tipo: 'cardio', date: '2026-12-23', modalidade: 'Bicicleta (rua)', timeMin: 36, distanceKm: 14.8, stravaId: '1', notas: '' }],
+    { cardio: [{ id: 'c1', date: '2026-12-23', modalidade: 'Elíptico', timeMin: 36 }] }
+  );
+  ok(!/PODE SER REPETIDO/.test(r.Storage.getAll('notificacoes')[0].texto),
+     'mesma duração em modalidade diferente não é repetição');
+
+  // Duas atividades sem distância (ergométrica, musculação) não casam só por serem vazias.
+  r = await rodar(
+    [{ uid: 'u1', tipo: 'cardio', date: '2026-12-23', modalidade: 'Bicicleta ergométrica', timeMin: 9.1, stravaId: '21441286308', notas: '' }],
+    { cardio: [{ id: 'c1', date: '2026-12-23', modalidade: 'Bicicleta ergométrica', timeMin: 30 }] }
+  );
+  ok(!/PODE SER REPETIDO/.test(r.Storage.getAll('notificacoes')[0].texto),
+     '9 min e 30 min não são a mesma atividade, mesmo sem distância nas duas');
 
   console.log('\n--- refeição continua funcionando como antes ---');
   r = await rodar([{
