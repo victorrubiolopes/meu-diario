@@ -1,5 +1,6 @@
 // Lista de atualizações recentes do app, mais recente primeiro. Editável manualmente a cada mudança.
 const CHANGELOG = [
+  { date: '2026-12-23', texto: 'Atividade importada do Strava que parece com algo que você já tinha lançado à mão no mesmo dia agora chega com aviso de "pode ser repetido" no sino, dizendo contra o que comparar. Ela continua entrando — some seria pior — mas dá pra apagar na hora em vez de descobrir pelo gasto inflado no fim do mês.' },
   { date: '2026-12-18', texto: 'Dieta provisória revisada: gordura de 38g pra 87g (1,01 g/kg), com 24g de azeite em cada marmita. A caloria continua em 1.981 e a proteína em 143g, então quem pagou foi o carboidrato — arroz de 250g pra 92g por marmita e o mel saiu do café. Recarregue em Mais > Dietas.' },
   { date: '2026-12-18', texto: 'Corrigido o azeite de oliva na biblioteca: estava com 13,5g de gordura numa porção de 13g, o que é impossível. Superestimava 4%. Entrou também o Óleo de soja, que faltava.' },
   { date: '2026-12-18', texto: 'Novo na biblioteca: Sopa de frango com batata e cenoura (197 kcal a tigela de 400ml). Caldo é a maior parte do peso e não tem caloria — a tigela inteira custa menos que um pão francês e meio.' },

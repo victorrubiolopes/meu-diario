@@ -434,6 +434,16 @@ const Cloud = (() => {
     });
   }
 
+  // Dois números são "parecidos" quando a diferença cabe na tolerância OU em 20% do
+  // valor depositado. Os 20% são o que separa medir de arredondar: o Victor lança à mão
+  // olhando o relógio e põe 36 min numa atividade que o Strava gravou como 37,5. Zero e
+  // ausente nunca são parecidos com nada — senão toda atividade sem distância (musculacão,
+  // ergométrica) casaria com qualquer outra.
+  function perto(a, b, tolerancia) {
+    if (!a || !b) return false;
+    return Math.abs(a - b) <= Math.max(tolerancia, 0.2 * b);
+  }
+
   async function aplicarCaixaEntrada() {
     ultimaChecagemCaixa = Date.now();
     try {
@@ -503,6 +513,13 @@ const Cloud = (() => {
           // mesmo jeito e fica duplicado, porque o registro manual não tem id do Strava pra
           // comparar. É o lado certo pra errar — duplicata aparece no sino com botão de
           // desfazer, atividade engolida não aparece em lugar nenhum.
+          //
+          // Mas duplicata CALADA custa caro: entre 17 e 20/12/2026 três registros entraram
+          // duas vezes e inflaram o gasto da semana em ~1.300 kcal sem nenhum sinal. Por isso
+          // o depósito agora olha se já há algo PARECIDO lançado à mão no mesmo dia e, se
+          // houver, avisa no sino. Continua entrando — engolir segue sendo pior — mas o
+          // aviso diz contra o que comparar, pra apagar em dois toques em vez de descobrir
+          // pelo balanço no fim do mês.
           const jaTem = d.stravaId
             ? Storage.getAll(lista).some(c => c.stravaId && String(c.stravaId) === String(d.stravaId))
             : doDia.some(c => (lista === 'corridas' || (c.modalidade || '') === (d.modalidade || '')));
@@ -519,12 +536,23 @@ const Cloud = (() => {
               ...(lista === 'cardio' ? { modalidade: d.modalidade || 'Outro' } : {}),
             });
             const oque = lista === 'corridas' ? 'Corrida' : (d.modalidade || 'Cardio');
+            // Só registro SEM id do Strava entra na comparação: só depósito carrega id, e
+            // dois depósitos diferentes já foram separados pelo id lá em cima. Logo, ida e
+            // volta depositadas no mesmo dia não se acusam.
+            const parecidos = doDia.filter(c => !c.stravaId
+              && (lista === 'corridas' || (c.modalidade || '') === (d.modalidade || ''))
+              && (perto(c.timeMin, d.timeMin, 3) || perto(c.distanceKm, d.distanceKm, 1)));
             Storage.add('notificacoes', {
               tipo: 'treinoRecebido',
-              titulo: 'Atividade do Strava lançada pra você',
+              titulo: parecidos.length
+                ? 'Atividade do Strava lançada — confira se repetiu'
+                : 'Atividade do Strava lançada pra você',
               texto: `${oque} de ${d.date}`
                 + (d.distanceKm ? ` · ${d.distanceKm} km` : '')
-                + (d.timeMin ? ` · ${Math.round(d.timeMin)} min` : ''),
+                + (d.timeMin ? ` · ${Math.round(d.timeMin)} min` : '')
+                + (parecidos.length ? ' · PODE SER REPETIDO: já havia '
+                    + parecidos.map(c => (c.distanceKm ? `${c.distanceKm} km` : `${Math.round(c.timeMin || 0)} min`)).join(' e ')
+                    + ' lançado à mão nesse dia. Se for o mesmo, apague um dos dois.' : ''),
               criadoEm: Date.now(),
               lida: false,
               desfazer: salvo && salvo.id ? [salvo.id] : [],
